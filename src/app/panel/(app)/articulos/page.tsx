@@ -8,6 +8,7 @@ import { auth, requirePermiso } from "@/lib/auth";
 import { contarSinLeer } from "@/lib/comentarios-notas";
 import { condicionMisNotas, condicionVisibles } from "@/lib/propiedad-notas";
 import { DeleteArticleButton } from "@/components/panel/delete-article-button";
+import { UnpublishArticleButton } from "@/components/panel/unpublish-article-button";
 import { MarcasNota } from "@/components/panel/marcas-nota";
 import { ArticleFilters } from "@/components/panel/article-filters";
 import { SparklineZoom } from "@/components/panel/sparkline-zoom";
@@ -331,6 +332,7 @@ export default async function ArticlesList({ searchParams }: { searchParams: Sea
                     </a>
                   )}
                   {canDelete && puedeEditar(r.id) && <MarcasNota id={r.id} breaking={r.isBreaking} live={r.isLive} />}
+                  {canDelete && puedeEditar(r.id) && r.status === "publicado" && <UnpublishArticleButton id={r.id} title={r.title} className="!min-h-11 !px-3 text-xs" />}
                   {canDelete && puedeEditar(r.id) && <DeleteArticleButton id={r.id} title={r.title} published={r.status === "publicado"} />}
                 </div>
               </div>
@@ -406,6 +408,9 @@ export default async function ArticlesList({ searchParams }: { searchParams: Sea
                     )}
                     {canDelete && puedeEditar(r.id) && (
                       <div className="mt-2"><MarcasNota id={r.id} breaking={r.isBreaking} live={r.isLive} /></div>
+                    )}
+                    {canDelete && puedeEditar(r.id) && r.status === "publicado" && (
+                      <div className="mt-2"><UnpublishArticleButton id={r.id} title={r.title} className="!min-h-8 !px-3 !py-1 text-xs" /></div>
                     )}
                   </Td>
                   <Td className="hidden 2xl:table-cell">{r.author ?? "—"}</Td>

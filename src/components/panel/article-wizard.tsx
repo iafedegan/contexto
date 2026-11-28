@@ -42,6 +42,7 @@ import {
   Sparkles,
   Trash2,
   X, GitCompareArrows, History, FileSpreadsheet, RefreshCw } from "lucide-react";
+import { UnpublishArticleButton } from "@/components/panel/unpublish-article-button";
 import { autosaveDraft, cancelarEnvio, crearAutor, devolverNota, saveArticle, soltarNota } from "@/app/panel/(app)/articulos/actions";
 import { aWebpEnNavegador, subirMedia } from "./subir-media";
 import { portadaAuto } from "./ajustar-imagen";
@@ -1185,7 +1186,7 @@ export function ArticleWizard({
               </span>
             )}
           </p>
-          <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs max-sm:ml-0 max-sm:w-full max-sm:gap-x-4 max-sm:[&>a]:min-h-9 max-sm:[&>button]:min-h-9">
             {mode === "ia" && (
               <Link
                 href="/panel/configuracion#estilo"
@@ -2344,7 +2345,8 @@ export function ArticleWizard({
       </div>
 
       {/* --- Navegación --- */}
-      <div className="sticky bottom-0 z-20 flex shrink-0 items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 shadow-md">
+      {/* En móvil, las acciones finales no se quedan fijas (tapaban media pantalla): van al final de la página, en dos columnas. */}
+      <div className={`sticky bottom-0 z-20 flex shrink-0 items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 shadow-md ${isLast ? "max-sm:static max-sm:flex-col-reverse max-sm:items-stretch max-sm:py-3" : ""}`}>
         {step > 0 || (current.key === "tema" && (enPantallaOpciones || subpantalla)) ? (
           <button type="button" onClick={back} className="lx-btn lx-btn-ghost">
             <ArrowLeft size={15} /> Atrás
@@ -2365,19 +2367,19 @@ export function ArticleWizard({
             : `Paso ${step + 1} de ${STEPS.length} · ${current.label}`}
         </p>
         {isLast ? (
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:[&>button]:w-full max-sm:[&>button]:justify-center">
             {savedAs && (
-              <span className="text-sm font-medium text-[#16a34a]">
+              <span className="text-sm font-medium text-[#16a34a] max-sm:col-span-2 max-sm:text-center">
                 ✓ {savedAs === "publicar" ? "Publicado" : savedAs === "programar" ? "Programado" : savedAs === "revision" ? "Enviado a revisión" : savedAs === "editor" ? "Enviado al editor" : "Guardado"}
               </span>
             )}
             {canPublish && !puedeSalir && status !== "publicado" && (
-              <p role="status" className="w-full rounded-[var(--radius)] border border-[#d97706]/40 bg-[#d97706]/8 px-3 py-2 text-xs text-[#92400e] sm:text-right">
+              <p role="status" className="w-full max-sm:col-span-2 rounded-[var(--radius)] border border-[#d97706]/40 bg-[#d97706]/8 px-3 py-2 text-xs text-[#92400e] sm:text-right">
                 Para publicar o programar falta: {[faltaPortada && "la imagen de portada", faltaCredito && "el crédito de la foto", faltaSeo && `SEO de ${SEO_MINIMO_PUBLICAR} o más (ahora ${audit.score})`].filter(Boolean).join(" y ")}.
               </p>
             )}
             {canPublish && (
-              <div role="group" aria-label="Distintivos de la nota" className="flex flex-wrap items-center gap-2">
+              <div role="group" aria-label="Distintivos de la nota" className="flex flex-wrap items-center gap-2 max-sm:col-span-2 max-sm:grid max-sm:grid-cols-2 max-sm:[&>button]:justify-center">
                 {([
                   [breaking, setBreaking, Zap, "Última hora", "Barra roja en la portada y aviso por notificación a quienes tienen la app, una sola vez al publicar."],
                   [live, setLive, Radio, "En desarrollo", "Etiqueta «En vivo» en las tarjetas y en la nota."],
@@ -2391,7 +2393,7 @@ export function ArticleWizard({
               </div>
             )}
             {canPublish && (
-              <div className="relative">
+              <div className="relative max-sm:col-span-2 max-sm:[&>button]:w-full max-sm:[&>button]:justify-center">
                 <input type="hidden" name="programarPara" value={progFecha} />
                 <button type="button" onClick={() => setProgAbierto((v) => !v)} aria-expanded={progAbierto} className="lx-btn lx-btn-ghost">
                   <CalendarClock size={15} /> Programar
@@ -2423,6 +2425,7 @@ export function ArticleWizard({
                 )}
               </div>
             )}
+            {canPublish && status === "publicado" && savedId && <UnpublishArticleButton id={savedId} title={title} className="max-sm:w-full" />}
             {/* En una nota ya publicada o programada, quien no publica guarda los cambios sobre la nota en línea (no vuelve a borrador). */}
             <button type="submit" name="intent" value="borrador" className={!canPublish && (status === "publicado" || status === "programado") ? "lx-btn" : "lx-btn lx-btn-ghost"}>
               <Save size={15} /> {!canPublish && (status === "publicado" || status === "programado") ? "Guardar y actualizar" : "Guardar borrador"}
@@ -2440,12 +2443,12 @@ export function ArticleWizard({
               </button>
             )}
             {!canPublish && status !== "publicado" && status !== "programado" && status !== "archivado" && !puedeSalir && (
-              <p role="status" className="w-full rounded-[var(--radius)] border border-[#d97706]/40 bg-[#d97706]/8 px-3 py-2 text-xs text-[#92400e] sm:text-right">
+              <p role="status" className="w-full max-sm:col-span-2 rounded-[var(--radius)] border border-[#d97706]/40 bg-[#d97706]/8 px-3 py-2 text-xs text-[#92400e] sm:text-right">
                 Para publicar falta: {[faltaPortada && "la imagen de portada", faltaCredito && "el crédito de la foto", faltaSeo && `SEO de ${SEO_MINIMO_PUBLICAR} o más (ahora ${audit.score})`].filter(Boolean).join(" y ")}.
               </p>
             )}
             {canPublish ? (
-              <button type="submit" name="intent" value="publicar" disabled={status !== "publicado" && !puedeSalir} title={status !== "publicado" && !puedeSalir ? "Falta la imagen de portada, su crédito o el SEO mínimo" : undefined} className="lx-btn disabled:cursor-not-allowed disabled:opacity-50 disabled:saturate-50">
+              <button type="submit" name="intent" value="publicar" disabled={status !== "publicado" && !puedeSalir} title={status !== "publicado" && !puedeSalir ? "Falta la imagen de portada, su crédito o el SEO mínimo" : undefined} className="lx-btn max-sm:col-span-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:saturate-50">
                 <Send size={15} /> {status === "publicado" ? "Guardar y actualizar" : "Publicar"}
               </button>
             ) : !editorElegido && status !== "publicado" && status !== "programado" ? (
