@@ -12,7 +12,7 @@ import { canPublish, requirePermiso } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
 import { slugLibre } from "@/lib/slug-libre";
 import { autorDeUsuario, crearFirma, firmaDeNota, type FirmaCreada } from "@/lib/user-authors";
-import { archivarCore, asegurarRutaDeColumna, cambiarDireccionCore, direccionDeNota, direccionSigueAlTitulo, distintivosCore, enviarARevisionCore, fijarPortadaCore, guardarBorradorCore, programarCore, publicarCore, reindexarNota, requisitosDePublicacion, revalidarNota, type BorradorInput } from "@/lib/article-ops";
+import { archivarCore, asegurarRutaDeColumna, cambiarDireccionCore, cambiarFechaCore, direccionDeNota, direccionSigueAlTitulo, distintivosCore, enviarARevisionCore, fijarPortadaCore, guardarBorradorCore, programarCore, publicarCore, reindexarNota, requisitosDePublicacion, revalidarNota, type BorradorInput } from "@/lib/article-ops";
 import { tienePermiso } from "@/lib/permisos-server";
 import { avisarSiUltimaHora } from "@/lib/push";
 import { invalidarCache, TAG_CONTENIDO } from "@/lib/data-cache";
@@ -272,6 +272,30 @@ export async function cambiarDireccion(articleId: string, texto: string): Promis
     if (!puedePublicar && !(await esAutoraDeNota(user, articleId))) return { ok: false, error: "Esta nota ya está publicada o programada: solo su autor o un editor pueden cambiar su dirección." };
   }
   const r = await cambiarDireccionCore(articleId, String(texto ?? "").slice(0, 200));
+  if (r.ok) {
+    await registrarActividad(articleId, user.id, "edito", 1);
+    revalidatePath("/panel/articulos");
+  }
+  return r;
+}
+
+// Fecha de una nota publicada, en hora de Colombia y con el formato del campo del navegador; `null` si no se puede cambiar.
+export async function verFechaPublicacion(articleId: string): Promise<string | null> {
+  const user = await requirePermiso("articulos");
+  await exigirNotaPropia(user, articleId);
+  if (!canPublish(user.role) || !(await tienePermiso(user.id, user.role, "publicar"))) return null;
+  const [a] = await db.select({ status: articles.status, publishedAt: articles.publishedAt }).from(articles).where(eq(articles.id, articleId)).limit(1);
+  if (a?.status !== "publicado" || !a.publishedAt) return null;
+  // Colombia es UTC−5 todo el año.
+  return new Date(a.publishedAt.getTime() - 5 * 3_600_000).toISOString().slice(0, 16);
+}
+
+// Cambia la fecha de publicación (texto «AAAA-MM-DDTHH:MM» en hora de Colombia). Exige permiso de publicar.
+export async function cambiarFechaPublicacion(articleId: string, local: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await requirePublicador();
+  await exigirNotaPropia(user, articleId);
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return { ok: false, error: "La fecha no es válida." };
+  const r = await cambiarFechaCore(articleId, new Date(`${local}:00-05:00`));
   if (r.ok) {
     await registrarActividad(articleId, user.id, "edito", 1);
     revalidatePath("/panel/articulos");

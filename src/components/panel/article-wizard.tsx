@@ -82,6 +82,7 @@ import { participantesListos, SegmentosEditor } from "@/components/panel/entrevi
 import { SiteArticlePreview, type SitePreviewChrome } from "@/components/panel/site-article-preview";
 import { briefParaPrompt, type BriefSeccion } from "@/lib/consejo/plan";
 import { DireccionNota } from "@/components/panel/direccion-nota";
+import { FechaPublicacion } from "@/components/panel/fecha-publicacion";
 import { FuenteCards, MAX_DOCUMENTOS, PantallaDocumentos, PantallaEnlaces, PantallaEntrevista, PantallaIdeas, PantallaNoticias, type Fuente } from "@/components/panel/wizard-fuentes";
 import { WizardStepper } from "@/components/panel/wizard-stepper";
 import { BotonVoz } from "@/components/panel/boton-voz";
@@ -2250,6 +2251,7 @@ export function ArticleWizard({
               </p>
             </div>
             {savedId && <DireccionNota articleId={savedId} titulo={title} version={categoryId ?? ""} onRuta={setRutaNota} />}
+            {savedId && <FechaPublicacion articleId={savedId} />}
             {esAdmin && (
               <div
                 className="flex shrink-0 flex-wrap items-center gap-2 text-xs"

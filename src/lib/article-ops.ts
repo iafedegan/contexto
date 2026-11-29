@@ -357,6 +357,16 @@ export async function programarCore(articleId: string, isoDateTime: string) {
   await db.update(articles).set({ status: "programado", scheduledFor: when, updatedAt: sql`now()` }).where(eq(articles.id, articleId));
 }
 
+/** Cambia la fecha con la que aparece una nota ya publicada y refresca el sitio. Una fecha futura no vale: para eso está «Programar». */
+export async function cambiarFechaCore(articleId: string, fecha: Date): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (Number.isNaN(fecha.getTime()) || fecha.getUTCFullYear() < 2000) return { ok: false, error: "La fecha no es válida." };
+  if (fecha.getTime() > Date.now() + 60_000) return { ok: false, error: "La fecha no puede ser futura." };
+  const filas = await db.update(articles).set({ publishedAt: fecha, updatedAt: sql`now()` }).where(and(eq(articles.id, articleId), eq(articles.status, "publicado"))).returning({ id: articles.id });
+  if (!filas.length) return { ok: false, error: "Solo se cambia la fecha de una nota publicada." };
+  await revalidarNota(articleId);
+  return { ok: true };
+}
+
 /** Retira la nota del sitio sin borrarla (estado «archivado») y refresca el sitio. */
 export async function archivarCore(articleId: string) {
   await db.update(articles).set({ status: "archivado", updatedAt: sql`now()` }).where(eq(articles.id, articleId));
