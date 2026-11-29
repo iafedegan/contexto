@@ -298,6 +298,7 @@ export default async function ArticlesList({ searchParams }: { searchParams: Sea
                 <Badge className={r.status === "publicado" ? "border-[var(--border-strong)] text-[var(--accent)]" : ""}>
                   {STATUS_LABEL[r.status] ?? r.status}{(r.status === "en_revision" || r.status === "borrador") && para.get(r.id) ? ` · para ${para.get(r.id)}` : ""}
                 </Badge>
+                {canDelete && puedeEditar(r.id) && r.status === "publicado" && <UnpublishArticleButton id={r.id} title={r.title} chip />}
                 {avisoComentarios(r.id)}
                 {r.status === "programado" && r.scheduledFor && (
                   <span className="text-xs text-[var(--fg-muted)]">{formatDate(r.scheduledFor)}</span>
@@ -332,7 +333,6 @@ export default async function ArticlesList({ searchParams }: { searchParams: Sea
                     </a>
                   )}
                   {canDelete && puedeEditar(r.id) && <MarcasNota id={r.id} breaking={r.isBreaking} live={r.isLive} />}
-                  {canDelete && puedeEditar(r.id) && r.status === "publicado" && <UnpublishArticleButton id={r.id} title={r.title} className="!min-h-11 !px-3 text-xs" />}
                   {canDelete && puedeEditar(r.id) && <DeleteArticleButton id={r.id} title={r.title} published={r.status === "publicado"} />}
                 </div>
               </div>
@@ -395,22 +395,22 @@ export default async function ArticlesList({ searchParams }: { searchParams: Sea
                     <div className="mt-0.5 text-xs text-[var(--fg-muted)] 2xl:hidden">Por {r.author ?? "autor sin asignar"}</div>
                   </Td>
                   <Td className="min-w-[15rem]">
-                    <Badge
-                      className={
-                        r.status === "publicado" ? "border-[var(--border-strong)] text-[var(--accent)]" : ""
-                      }
-                    >
-                      {STATUS_LABEL[r.status] ?? r.status}{(r.status === "en_revision" || r.status === "borrador") && para.get(r.id) ? ` · para ${para.get(r.id)}` : ""}
-                    </Badge>
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                      <Badge
+                        className={
+                          r.status === "publicado" ? "border-[var(--border-strong)] text-[var(--accent)]" : ""
+                        }
+                      >
+                        {STATUS_LABEL[r.status] ?? r.status}{(r.status === "en_revision" || r.status === "borrador") && para.get(r.id) ? ` · para ${para.get(r.id)}` : ""}
+                      </Badge>
+                      {canDelete && puedeEditar(r.id) && r.status === "publicado" && <UnpublishArticleButton id={r.id} title={r.title} chip />}
+                    </div>
                     {sinLeer.get(r.id) ? <div className="mt-2">{avisoComentarios(r.id)}</div> : null}
                     {r.status === "programado" && r.scheduledFor && (
                       <span className="ml-2 text-xs text-[var(--fg-muted)]">{formatDate(r.scheduledFor)}</span>
                     )}
                     {canDelete && puedeEditar(r.id) && (
                       <div className="mt-2"><MarcasNota id={r.id} breaking={r.isBreaking} live={r.isLive} /></div>
-                    )}
-                    {canDelete && puedeEditar(r.id) && r.status === "publicado" && (
-                      <div className="mt-2"><UnpublishArticleButton id={r.id} title={r.title} className="!min-h-8 !px-3 !py-1 text-xs" /></div>
                     )}
                   </Td>
                   <Td className="hidden 2xl:table-cell">{r.author ?? "—"}</Td>
