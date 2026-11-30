@@ -51,7 +51,6 @@ export async function actualizarSeccion(_prev: SeccionState, formData: FormData)
   }
 
   revalidatePath(`/categoria/${row.slug}`);
-  revalidatePath(`/en/categoria/${row.slug}`);
   // El menú principal y el pie leen las categorías en cada página (también las notas): TAG_MENU y el sitio entero.
   invalidarCache(TAG_CONTENIDO, TAG_AJUSTES, TAG_MENU);
   revalidatePath("/", "layout");
@@ -69,7 +68,6 @@ async function refrescarMenu(slugs: (string | null | undefined)[] = []) {
   for (const s of slugs) {
     if (!s) continue;
     revalidatePath(`/categoria/${s}`);
-    revalidatePath(`/en/categoria/${s}`);
   }
   // El menú y el pie leen las categorías en todas las páginas (también las notas): TAG_MENU y el sitio entero.
   invalidarCache(TAG_CONTENIDO, TAG_AJUSTES, TAG_MENU);

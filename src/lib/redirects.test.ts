@@ -23,3 +23,13 @@ test("todas las claves de redirección de sistema están en minúscula (la búsq
   for (const k of Object.keys(LEGACY_SYSTEM_REDIRECTS)) assert.equal(k, k.toLowerCase(), k);
   assert.equal(LEGACY_SYSTEM_REDIRECTS["/politicaempresarioview/quienessomos"], "/quienes-somos");
 });
+
+import { rutaSinIngles as sinIngles } from "./redirects";
+
+test("la antigua /en lleva a la dirección en español, sin tocar /en-vivo", () => {
+  assert.equal(sinIngles("/en"), "/");
+  assert.equal(sinIngles("/en/"), "/");
+  assert.equal(sinIngles("/en/articulo/una-nota"), "/articulo/una-nota");
+  assert.equal(sinIngles("/en//otro.com"), "/otro.com");
+  for (const r of ["/en-vivo", "/entrevistas", "/enigma", "/articulo/en"]) assert.equal(sinIngles(r), null);
+});

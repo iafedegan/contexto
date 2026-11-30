@@ -397,7 +397,6 @@ export async function distintivosCore(articleId: string, d: { isBreaking?: boole
   } else {
     invalidarCache(TAG_CONTENIDO);
     revalidatePath("/");
-    revalidatePath("/en");
   }
   return true;
 }

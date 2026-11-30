@@ -18,7 +18,6 @@ export async function GET(req: Request) {
   // empezaba o terminaba un directo se vaciaba la caché de las ~100.000 notas y los rastreadores la volvían a llenar (costo en Vercel).
   if (r.cambio !== "ninguno") {
     revalidatePath("/");
-    revalidatePath("/en");
   }
   return NextResponse.json(r);
 }

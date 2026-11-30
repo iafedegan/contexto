@@ -55,7 +55,6 @@ export async function guardarEnVivo(_prev: EnVivoState, formData: FormData): Pro
   invalidarCache();
   // Solo la portada (dinámica) muestra la transmisión: no se revalida todo el sitio, que vaciaría la caché de las ~100.000 notas.
   revalidatePath("/");
-  revalidatePath("/en");
   revalidatePath("/panel/en-vivo");
 
   // Notifica solo cuando empieza un directo nuevo: guardar de nuevo la misma transmisión no repite el aviso.
@@ -77,7 +76,6 @@ export async function revisarEnVivoAhora(): Promise<EnVivoState> {
   if (r.estado === "apagado") return { ok: false, message: "Primero enciende el modo automático y guarda." };
   if (r.cambio !== "ninguno") {
     revalidatePath("/");
-    revalidatePath("/en");
   }
   const que: Record<string, string> = {
     encendida: "¡El canal está en vivo! La transmisión ya aparece en la portada y se avisó a los suscriptores.",

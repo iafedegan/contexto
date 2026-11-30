@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { NavbarId } from "@/lib/template-parts";
 import { ReadingProgress } from "@/components/reading-progress";
-import { LocaleSwitch } from "@/components/locale-switch";
 import { LogoMark } from "@/components/logo-mark";
 import { LogoContexto } from "@/components/logo-contexto";
 import type { Theme } from "@/lib/theme";
@@ -235,7 +234,6 @@ function MastheadHeader({ nav, extra, locale, identity }: { nav: NavItem[]; extr
             app={<InstalarApp locale={locale} variante="pildora" />}
             acciones={
               <>
-                <LocaleSwitch locale={locale} compacto />
                 {identity.radioStreamUrl && <RadioPlayer src={identity.radioStreamUrl} locale={locale} />}
               </>
             }
@@ -263,7 +261,6 @@ function ReadingHeader({ nav, extra, locale, identity }: { nav: NavItem[]; extra
           ))}
         </nav>
         <div className="flex items-center gap-3">
-          <LocaleSwitch locale={locale} />
         <ThemeToggle locale={locale} />
         {identity.radioStreamUrl && <RadioPlayer src={identity.radioStreamUrl} locale={locale} />}
         <InstalarApp locale={locale} />
@@ -331,7 +328,6 @@ function GremialHeader({ nav, extra, locale, identity }: { nav: NavItem[]; extra
           >
             ⌕
           </Link>
-          <LocaleSwitch locale={locale} className="shrink-0" />
           <ThemeToggle locale={locale} />
           {identity.radioStreamUrl && <RadioPlayer src={identity.radioStreamUrl} locale={locale} />}
         <InstalarApp locale={locale} />
@@ -375,7 +371,6 @@ function BoldHeader({ nav, extra, locale, identity }: { nav: NavItem[]; extra: N
           ))}
           <MoreMenu locale={locale} extra={[...nav.slice(4).map((n, i) => ({ ...n, cls: i + 4 >= 6 ? undefined : "xl:hidden" })), ...extra]} />
         </nav>
-        <LocaleSwitch locale={locale} className="shrink-0" />
         <ThemeToggle locale={locale} />
         {identity.radioStreamUrl && <RadioPlayer src={identity.radioStreamUrl} locale={locale} />}
         <InstalarApp locale={locale} />
@@ -407,7 +402,6 @@ function CoutureHeader({ nav, extra, locale, identity }: { nav: NavItem[]; extra
         </div>
         {/* Idioma y modo: siempre en la esquina superior derecha. */}
         <div className="absolute right-3 top-3 flex items-center gap-1 sm:right-6">
-          <LocaleSwitch locale={locale} />
         <ThemeToggle locale={locale} />
         {identity.radioStreamUrl && <RadioPlayer src={identity.radioStreamUrl} locale={locale} />}
         <InstalarApp locale={locale} />
@@ -450,7 +444,6 @@ function CommandHeader({ nav, extra, locale, identity }: { nav: NavItem[]; extra
           <MoreMenu locale={locale} extra={extra} />
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <LocaleSwitch locale={locale} />
         <ThemeToggle locale={locale} />
         {identity.radioStreamUrl && <RadioPlayer src={identity.radioStreamUrl} locale={locale} />}
         <InstalarApp locale={locale} />
@@ -478,7 +471,6 @@ function GlassHeader({ nav, extra, locale, identity }: { nav: NavItem[]; extra: 
           <span className="lx-pulse size-1.5 rounded-full bg-[var(--accent-2)]" />
           {t(locale, "nav.online")}
         </span>
-        <LocaleSwitch locale={locale} className="ml-auto shrink-0" />
         <ThemeToggle locale={locale} />
         {identity.radioStreamUrl && <RadioPlayer src={identity.radioStreamUrl} locale={locale} />}
         <InstalarApp locale={locale} />
@@ -513,7 +505,6 @@ function CrestHeader({ nav, extra, locale, identity }: { nav: NavItem[]; extra: 
         <p className="lx-kicker mt-2 text-[var(--accent-2)]">{t(locale, "nav.institutional")}</p>
         {/* Idioma y modo: siempre en la esquina superior derecha. */}
         <div className="absolute right-3 top-3 flex items-center gap-1 sm:right-6">
-          <LocaleSwitch locale={locale} />
         <ThemeToggle locale={locale} />
         {identity.radioStreamUrl && <RadioPlayer src={identity.radioStreamUrl} locale={locale} />}
         <InstalarApp locale={locale} />
@@ -543,7 +534,6 @@ function ArchiveHeader({ nav, extra, locale, identity }: { nav: NavItem[]; extra
           {identity.name}
         </Link>
         <span className="lx-chip">{t(locale, "nav.archive")}</span>
-        <LocaleSwitch locale={locale} className="ml-auto" />
         <ThemeToggle locale={locale} />
         {identity.radioStreamUrl && <RadioPlayer src={identity.radioStreamUrl} locale={locale} />}
         <InstalarApp locale={locale} />

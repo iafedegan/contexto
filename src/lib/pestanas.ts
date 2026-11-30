@@ -6,15 +6,9 @@
 /** Las cinco pestañas, de izquierda a derecha; la central es el asistente (el toro). */
 export type Pestana = "inicio" | "secciones" | "asistente" | "buscar" | "boletin";
 
-/** Idioma de la interfaz según la ruta: «/en» y todo lo que cuelga de ella es inglés. */
-export function idiomaDeRuta(pathname: string): "es" | "en" {
-  return pathname === "/en" || pathname.startsWith("/en/") ? "en" : "es";
-}
-
 /** Pestaña que corresponde a una ruta, o `null` si ninguna (p. ej. una nota o una página institucional). */
 export function pestanaActiva(pathname: string): Pestana | null {
-  // Sin el prefijo de idioma: «/en/buscar» y «/buscar» son la misma pestaña.
-  const ruta = (idiomaDeRuta(pathname) === "en" ? pathname.slice(3) : pathname).replace(/\/+$/, "") || "/";
+  const ruta = pathname.replace(/\/+$/, "") || "/";
   if (ruta === "/") return "inicio";
   if (ruta === "/categoria" || ruta.startsWith("/categoria/")) return "secciones";
   if (ruta === "/asistente" || ruta.startsWith("/asistente/")) return "asistente";

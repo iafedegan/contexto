@@ -1,6 +1,6 @@
 /**
- * 404 global (interfaz en español).
+ * 404 global: reutiliza la página ligera de «no encontrada».
  */
-import { makeNotFound } from "@/app/(public)/_pages/not-found";
+import NoEncontrada from "@/app/(public)/_pages/not-found";
 
-export default makeNotFound("es");
+export default NoEncontrada;

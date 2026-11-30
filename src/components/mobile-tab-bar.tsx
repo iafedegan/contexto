@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Home, LayoutGrid, Mail, Search } from "lucide-react";
 import { ToroBot } from "@/components/toro-bot";
 import { localePath, t } from "@/lib/i18n";
-import { EVENTO_ABRIR_MENU, idiomaDeRuta, pestanaActiva, type Pestana } from "@/lib/pestanas";
+import { EVENTO_ABRIR_MENU, pestanaActiva, type Pestana } from "@/lib/pestanas";
 import { cn } from "@/lib/utils";
 
 /**
@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
  */
 export function MobileTabBar() {
   const pathname = usePathname() ?? "/";
-  const locale = idiomaDeRuta(pathname);
+  const locale = "es" as const;
   const activa = pestanaActiva(pathname);
   const base = "relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[0.625rem] font-semibold tracking-wide transition-colors active:opacity-70";
   const clase = (p: Pestana) =>

@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import type { HomeLayoutConfig } from "@/db/schema";
 import { cache } from "react";
 import type { CSSProperties } from "react";
@@ -15,6 +16,9 @@ import { menuNavCss, type MenuNavbar } from "@/lib/menu-navbar";
 import { cssPorPantalla } from "@/lib/pantallas";
 import { getPreviewDraft } from "@/lib/preview-draft";
 import type { PortadaDraft } from "@/lib/portada-draft";
+
+/** Huella de la hoja del diseño: cambia la dirección cuando cambia el contenido, así el navegador puede guardarla para siempre. */
+export const huellaCss = (css: string) => createHash("sha256").update(css).digest("hex").slice(0, 16);
 
 // La hoja del diseño: cada parte, general o por pantalla según lo que se haya ajustado.
 function disenoCss(layout: HomeLayoutConfig): string {

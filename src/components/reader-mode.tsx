@@ -60,7 +60,7 @@ function loadPrefs(): Prefs {
 export function ReaderMode({
   title,
   excerpt,
-  body,
+  body: bodyRecibido,
   cover,
   coverAlt,
   byline,
@@ -69,8 +69,8 @@ export function ReaderMode({
 }: {
   title: string;
   excerpt: string;
-  /** HTML ya sanitizado (el mismo que pinta el artículo). */
-  body: string;
+  /** HTML ya sanitizado (el mismo que pinta el artículo). Sin él, se toma del cuerpo pintado en la página. */
+  body?: string;
   cover?: string | null;
   coverAlt?: string | null;
   byline?: string;
@@ -78,6 +78,8 @@ export function ReaderMode({
   lang?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [bodyPagina, setBodyPagina] = useState("");
+  const body = bodyRecibido ?? bodyPagina;
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT);
   const [panel, setPanel] = useState(false);
   const [page, setPage] = useState(0);
@@ -86,6 +88,7 @@ export function ReaderMode({
 
   // Preferencias guardadas: se leen al abrir, no en el render del servidor.
   function openReader() {
+    if (bodyRecibido === undefined) setBodyPagina(document.querySelector('[data-el="n-body"] .prose, [data-el="n-body"] > div')?.innerHTML ?? "");
     setPrefs(loadPrefs());
     setPage(0);
     setOpen(true);

@@ -1,6 +1,6 @@
 import { getBreakingSlugs, getNavChildren, getTopLevelCategories } from "@/lib/content";
 import { getSiteIdentity } from "@/lib/site-identity";
-import { getSiteTheme } from "@/lib/site-theme";
+import { getSiteTheme, huellaCss } from "@/lib/site-theme";
 import { getSitePopup } from "@/lib/popup";
 import { BackToTop } from "@/components/back-to-top";
 import { SitePopupDiferido } from "@/components/site-popup-diferido";
@@ -15,6 +15,7 @@ import { CintilloMercado } from "@/components/cintillo-mercado";
 import type { Theme } from "@/lib/theme";
 import { DEFAULT_LOCALE, categoryLabel, t, type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { getPreviewDraft } from "@/lib/preview-draft";
 import { NAV_VISIBLE } from "@/lib/nav-limits";
 import { aplicarMenu, sinOcultas } from "@/lib/menu-navbar";
 import { conTextos } from "@/lib/textos-cabecera";
@@ -113,7 +114,13 @@ export async function SiteShell({
   return (
     <div data-theme={theme} data-site-root className={cn("lx-shell", shell.fx)} style={style}>
       {/* Estilo por componente elegido en /panel/portada (ya validado). */}
-      {site.css && <style dangerouslySetInnerHTML={{ __html: site.css }} />}
+      {/* En una página guardada va como archivo aparte; en las vistas previas del panel (borrador sin publicar), en línea. */}
+      {site.css &&
+        (getPreviewDraft() ? (
+          <style dangerouslySetInnerHTML={{ __html: site.css }} />
+        ) : (
+          <link rel="stylesheet" href={`/tema/${huellaCss(site.css)}.css`} />
+        ))}
       {/* El progreso de lectura acompaña al artículo en cualquier plantilla. */}
       {variant === "articulo" && (
         <div aria-hidden className="sticky top-0 z-50 h-0">

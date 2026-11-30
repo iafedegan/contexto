@@ -84,7 +84,7 @@ const nextConfig: NextConfig = {
         // cabecera propia de la CDN de Vercel. Deja que el borde las sirva desde
         // caché 5 min (y siga sirviéndolas mientras se refrescan en segundo
         // plano). Cada combinación de filtros/paginación es una URL propia.
-        source: "/:locale(en)?",
+        source: "/",
         headers: [
           { key: "Vercel-CDN-Cache-Control", value: "s-maxage=300, stale-while-revalidate=3600" },
           // Etiqueta para que el panel borre estas copias al guardar (ver `invalidarCache`).
@@ -92,7 +92,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/:locale(en)?/categoria/:slug",
+        source: "/categoria/:slug",
         headers: [
           { key: "Vercel-CDN-Cache-Control", value: "s-maxage=300, stale-while-revalidate=3600" },
           // Etiqueta para que el panel borre estas copias al guardar (ver `invalidarCache`).
