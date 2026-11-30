@@ -357,6 +357,13 @@ export async function programarCore(articleId: string, isoDateTime: string) {
   await db.update(articles).set({ status: "programado", scheduledFor: when, updatedAt: sql`now()` }).where(eq(articles.id, articleId));
 }
 
+/** Quita la programación: la nota vuelve a borrador y ya no sale sola. Solo toca una nota que siga programada. */
+export async function cancelarProgramacionCore(articleId: string): Promise<boolean> {
+  const filas = await db.update(articles).set({ status: "borrador", scheduledFor: null, updatedAt: sql`now()` }).where(and(eq(articles.id, articleId), eq(articles.status, "programado"))).returning({ id: articles.id });
+  if (filas.length) invalidarCache(TAG_CONTENIDO);
+  return filas.length > 0;
+}
+
 /** Cambia la fecha con la que aparece una nota ya publicada y refresca el sitio. Una fecha futura no vale: para eso está «Programar». */
 export async function cambiarFechaCore(articleId: string, fecha: Date): Promise<{ ok: true } | { ok: false; error: string }> {
   if (Number.isNaN(fecha.getTime()) || fecha.getUTCFullYear() < 2000) return { ok: false, error: "La fecha no es válida." };

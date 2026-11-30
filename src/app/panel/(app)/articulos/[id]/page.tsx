@@ -201,6 +201,7 @@ export default async function ArticleEditorPage({
           miUsuarioId={session!.user.id}
           comentariosNuevos={(await contarSinLeer(session!.user.id, [id]).catch(() => new Map<string, number>())).get(id) ?? 0}
           status={row.status}
+          programadaPara={row.status === "programado" ? row.scheduledFor?.toISOString() : undefined}
           canPublish={canPublish(session!.user.role)}
           canPortada
           esColumnaDestacada={esColumnaDestacada}

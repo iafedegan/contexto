@@ -12,7 +12,7 @@ import { canPublish, requirePermiso } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
 import { slugLibre } from "@/lib/slug-libre";
 import { autorDeUsuario, crearFirma, firmaDeNota, type FirmaCreada } from "@/lib/user-authors";
-import { archivarCore, asegurarRutaDeColumna, cambiarDireccionCore, cambiarFechaCore, direccionDeNota, direccionSigueAlTitulo, distintivosCore, enviarARevisionCore, fijarPortadaCore, guardarBorradorCore, programarCore, publicarCore, reindexarNota, requisitosDePublicacion, revalidarNota, type BorradorInput } from "@/lib/article-ops";
+import { archivarCore, asegurarRutaDeColumna, cambiarDireccionCore, cancelarProgramacionCore, cambiarFechaCore, direccionDeNota, direccionSigueAlTitulo, distintivosCore, enviarARevisionCore, fijarPortadaCore, guardarBorradorCore, programarCore, publicarCore, reindexarNota, requisitosDePublicacion, revalidarNota, type BorradorInput } from "@/lib/article-ops";
 import { tienePermiso } from "@/lib/permisos-server";
 import { avisarSiUltimaHora } from "@/lib/push";
 import { invalidarCache, TAG_CONTENIDO } from "@/lib/data-cache";
@@ -329,6 +329,17 @@ export async function scheduleArticle(articleId: string, isoDateTime: string) {
   await programarCore(articleId, isoDateTime);
   await registrarActividad(articleId, user.id, "programo");
   revalidatePath(`/panel/articulos/${articleId}`);
+}
+
+// Quita la programación de una nota (vuelve a borrador).
+export async function cancelarProgramacion(articleId: string): Promise<{ ok: boolean; message: string }> {
+  const user = await requirePublicador();
+  if (!(await esNotaPropiaSegura(user, articleId))) return { ok: false, message: "Solo puedes modificar tus propias notas." };
+  if (!(await cancelarProgramacionCore(articleId))) return { ok: false, message: "La nota ya no está programada." };
+  await registrarActividad(articleId, user.id, "edito", 1);
+  revalidatePath("/panel/articulos");
+  revalidatePath(`/panel/articulos/${articleId}`);
+  return { ok: true, message: "Programación quitada: la nota quedó como borrador." };
 }
 
 // Archiva una nota para retirarla del sitio sin borrarla.

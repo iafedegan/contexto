@@ -81,6 +81,7 @@ import { textoDeSegmentos, type Material, type Participante, type Segmento } fro
 import { participantesListos, SegmentosEditor } from "@/components/panel/entrevista-editor";
 import { SiteArticlePreview, type SitePreviewChrome } from "@/components/panel/site-article-preview";
 import { briefParaPrompt, type BriefSeccion } from "@/lib/consejo/plan";
+import { QuitarProgramacion } from "@/components/panel/quitar-programacion";
 import { DireccionNota } from "@/components/panel/direccion-nota";
 import { FechaPublicacion } from "@/components/panel/fecha-publicacion";
 import { FuenteCards, MAX_DOCUMENTOS, PantallaDocumentos, PantallaEnlaces, PantallaEntrevista, PantallaIdeas, PantallaNoticias, type Fuente } from "@/components/panel/wizard-fuentes";
@@ -165,6 +166,7 @@ export function ArticleWizard({
   estiloInfo = null,
   escritores = [],
   savedAs,
+  programadaPara,
   comentariosNuevos = 0,
   modelosEditor,
   esAdmin = false,
@@ -207,6 +209,8 @@ export function ArticleWizard({
   modelosEditor?: { modelos: { ref: string; etiqueta: string }[]; predeterminado: string | null; inicial: string | null; sinClave: string[] };
   /** Resultado del último guardado (?guardado=…), para confirmarlo. */
   savedAs?: string;
+  /** Fecha y hora (ISO) en que saldrá la nota, si está programada. */
+  programadaPara?: string;
   /** Comentarios de la revisión que la persona todavía no ha leído. */
   comentariosNuevos?: number;
   /** Personas activas a las que se puede enviar la nota (un redactor, solo editores; un editor o administrador, todas). */
@@ -252,7 +256,11 @@ export function ArticleWizard({
   const [fuente, setFuente] = useState<Fuente | null>(null);
   const [revisando, setRevisando] = useState<number | null>(null);
   const [progAbierto, setProgAbierto] = useState(false);
-  const [progFecha, setProgFecha] = useState("");
+  // Una nota ya programada abre el selector con su hora (hora de Colombia, UTC-5).
+  const [progFecha, setProgFecha] = useState(() => (programadaPara ? new Date(new Date(programadaPara).getTime() - 5 * 3600_000).toISOString().slice(0, 16) : ""));
+  const programada = status === "programado" && programadaPara
+    ? new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" }).format(new Date(programadaPara))
+    : "";
   // La hoja del paso «Documento» a pantalla completa (se sale con Esc).
   // Panel de comentarios de la revisión (se abre desde la cabecera).
   const [verComentarios, setVerComentarios] = useState(false);
@@ -1204,7 +1212,7 @@ export function ArticleWizard({
               {autoEstado === "guardando" && "Guardando…"}
               {autoEstado === "guardado" && `✓ Guardado · ${autoHora}`}
               {autoEstado === "error" && <span className="text-[var(--danger,#b4442e)]">No se pudo autoguardar</span>}
-              {autoEstado === "omitido" && "Nota publicada: guarda con los botones"}
+              {autoEstado === "omitido" && `Nota ${status === "programado" ? "programada" : "publicada"}: guarda con los botones`}
               {autoEstado === "idle" && title.trim().length < 5 && "Se guarda al escribir el título"}
             </span>
             {savedId && (
@@ -2397,12 +2405,13 @@ export function ArticleWizard({
             {canPublish && (
               <div className="relative max-sm:col-span-2 max-sm:[&>button]:w-full max-sm:[&>button]:justify-center">
                 <input type="hidden" name="programarPara" value={progFecha} />
-                <button type="button" onClick={() => setProgAbierto((v) => !v)} aria-expanded={progAbierto} className="lx-btn lx-btn-ghost">
-                  <CalendarClock size={15} /> Programar
+                <button type="button" onClick={() => setProgAbierto((v) => !v)} aria-expanded={progAbierto} className={`lx-btn lx-btn-ghost ${status === "programado" ? "!border-[#16a34a] !bg-[#16a34a] !text-white" : ""}`}>
+                  <CalendarClock size={15} /> {status === "programado" ? `Programada${programada ? ` · ${programada}` : ""}` : "Programar"}
                 </button>
                 {progAbierto && (
                   <div className="absolute bottom-full right-0 z-30 mb-2 w-[min(25rem,calc(100vw-2rem))] rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[var(--bg-2)] p-4 text-left shadow-[var(--shadow-hover)]">
-                    <p className="text-sm font-semibold">Programar la publicación</p>
+                    <p className="text-sm font-semibold">{status === "programado" ? "Cambiar la programación" : "Programar la publicación"}</p>
+                    {programada && <p className="mt-1 text-xs font-semibold text-[#15803d]">Sale sola el {programada}.</p>}
                     <p className="mt-1 text-xs text-[var(--fg-muted)]">La nota queda guardada con todo (foto, gráficas, fuentes) y se publica sola a la hora elegida. Hora de Colombia.</p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       <button type="button" onClick={() => presetProgramacion("lunes")} className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium hover:border-[var(--accent)]">Próximo lunes · 8:00 p. m.</button>
@@ -2427,10 +2436,11 @@ export function ArticleWizard({
                 )}
               </div>
             )}
+            {canPublish && status === "programado" && savedId && <QuitarProgramacion id={savedId} className="max-sm:w-full" />}
             {canPublish && status === "publicado" && savedId && <UnpublishArticleButton id={savedId} title={title} className="max-sm:w-full" />}
             {/* En una nota ya publicada o programada, quien no publica guarda los cambios sobre la nota en línea (no vuelve a borrador). */}
             <button type="submit" name="intent" value="borrador" className={!canPublish && (status === "publicado" || status === "programado") ? "lx-btn" : "lx-btn lx-btn-ghost"}>
-              <Save size={15} /> {!canPublish && (status === "publicado" || status === "programado") ? "Guardar y actualizar" : "Guardar borrador"}
+              <Save size={15} /> {!canPublish && (status === "publicado" || status === "programado") ? "Guardar y actualizar" : status === "programado" ? "Guardar cambios" : "Guardar borrador"}
             </button>
             {/* Con un editor elegido en «Sección y autor», el envío a ese editor va primero (y reemplaza «Enviar a revisión»). */}
             {puedeEnviarEditor && editorElegido && (
