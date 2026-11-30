@@ -1,5 +1,6 @@
 // Comentaristas: todas las firmas del sitio (autores y columnistas, con o sin cuenta en la plataforma) para editarlas, inactivarlas o borrarlas.
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, like, not, sql } from "drizzle-orm";
+import { PREFIJO_BORRADA } from "@/lib/user-authors";
 import { db } from "@/db";
 import { articles, authors, users } from "@/db/schema";
 import { requireRole } from "@/lib/auth";
@@ -14,6 +15,7 @@ export default async function Comentaristas() {
     .select({ id: authors.id, nombre: authors.name, bio: authors.bio, foto: authors.avatarUrl, activo: authors.active, cuenta: users.email, cuentaActiva: users.active, notas: sql<number>`(select count(*)::int from ${articles} where ${articles.authorId} = ${authors.id})` })
     .from(authors)
     .leftJoin(users, eq(authors.userId, users.id))
+    .where(not(like(authors.slug, `${PREFIJO_BORRADA}%`)))
     .orderBy(asc(authors.name));
   const datos: FilaComentarista[] = filas.map((f) => ({ id: f.id, nombre: f.nombre, bio: f.bio ?? "", foto: f.foto, notas: f.notas, cuenta: f.cuenta, cuentaActiva: f.cuentaActiva, activo: f.activo }));
   return (
@@ -23,7 +25,7 @@ export default async function Comentaristas() {
         <h1 className="lx-display mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">Comentaristas</h1>
         <p className="mt-2 max-w-2xl text-[var(--fg-muted)]">
           Las firmas que se pueden elegir como autor de una nota: comentaristas y columnistas, y las personas registradas en la plataforma. Al elegir el autor solo salen las activas
-          (y, de las registradas, las que tienen la cuenta activa). Una firma que ya firma notas no se borra: se inactiva.
+          (y, de las registradas, las que tienen la cuenta activa). Al borrar una firma que ya firma notas, eliges a cuál pasan.
         </p>
       </header>
       <ComentaristasLista filas={datos} />

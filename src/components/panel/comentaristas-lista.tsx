@@ -131,8 +131,8 @@ export function ComentaristasLista({ filas }: { filas: FilaComentarista[] }) {
                   <button type="button" disabled={ocupado} onClick={() => correr(() => activarComentarista(f.id, !f.activo))} className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium hover:border-[var(--accent)] disabled:opacity-60"><Power size={13} aria-hidden /> {f.activo ? "Inactivar" : "Activar"}</button>
                   <button type="button" disabled={ocupado} onClick={() => {
                     setAviso(null);
-                    if (f.notas > 0 && f.cuentaActiva !== true) { setPasarA(""); setBorrando(f); }
-                    else if (f.cuentaActiva === true || window.confirm(`¿Borrar a «${f.nombre}»? No se puede deshacer.`)) correr(() => borrarComentarista(f.id));
+                    if (f.notas > 0) { setPasarA(""); setBorrando(f); }
+                    else if (window.confirm(`¿Borrar a «${f.nombre}»? No se puede deshacer.${f.cuentaActiva ? " Su cuenta del panel sigue activa." : ""}`)) correr(() => borrarComentarista(f.id));
                   }} className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium text-[#b4232a] hover:border-[#b4232a] disabled:opacity-60"><Trash2 size={13} aria-hidden /> Borrar</button>
                 </div>
               </div>

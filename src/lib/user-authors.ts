@@ -6,6 +6,9 @@ import { slugify } from "@/lib/utils";
 import { invalidarCache, TAG_CONTENIDO } from "@/lib/data-cache";
 import { debeTomarNombreDeCuenta } from "@/lib/firma-nombre";
 
+/** Dirección de una firma borrada cuya cuenta sigue activa: la fila se conserva (para que no se vuelva a crear) pero no se muestra. */
+export const PREFIJO_BORRADA = "borrada-";
+
 /**
  * Cada persona con cuenta activa del panel debe poder elegirse como autor de una
  * nota. `authors` es una tabla aparte (puede haber firmas sin login), así que aquí
@@ -92,7 +95,7 @@ export async function crearFirma(nombreCrudo: string): Promise<FirmaCreada> {
   const name = nombreCrudo.replace(/\s+/g, " ").trim();
   if (name.length < 2 || name.length > 80) return { ok: false, message: "Escribe el nombre de la persona (de 2 a 80 letras)." };
   const todos = await db.select({ id: authors.id, name: authors.name, slug: authors.slug }).from(authors);
-  const igual = todos.find((a) => sinTildes(a.name) === sinTildes(name));
+  const igual = todos.find((a) => !a.slug.startsWith(PREFIJO_BORRADA) && sinTildes(a.name) === sinTildes(name));
   if (igual) return { ok: true, id: igual.id, name: igual.name, creada: false };
   const slugs = new Set(todos.map((a) => a.slug));
   const base = slugify(name) || "autor";
@@ -108,7 +111,7 @@ const nombrePlano = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g
 export async function fusionarFirmasRepetidas(): Promise<number> {
   const todas = await db.select({ id: authors.id, slug: authors.slug, name: authors.name, userId: authors.userId, bio: authors.bio, avatarUrl: authors.avatarUrl }).from(authors);
   let n = 0;
-  for (const deCuenta of todas.filter((a) => a.userId)) {
+  for (const deCuenta of todas.filter((a) => a.userId && !a.slug.startsWith(PREFIJO_BORRADA))) {
     const suelta = todas.find((a) => !a.userId && a.id !== deCuenta.id && nombrePlano(a.name) === nombrePlano(deCuenta.name));
     if (!suelta) continue;
     await db.transaction(async (tx) => {

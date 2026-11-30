@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { articles, authors, mediaAssets, redirects, users } from "@/db/schema";
 import { revalidarNotas } from "@/lib/article-ops";
 import { requireRole } from "@/lib/auth";
-import { crearFirma } from "@/lib/user-authors";
+import { crearFirma, PREFIJO_BORRADA } from "@/lib/user-authors";
 import { invalidarCache, TAG_CONTENIDO } from "@/lib/data-cache";
 
 type Resultado = { ok: true; message?: string } | { ok: false; message: string };
@@ -85,13 +85,13 @@ export async function activarComentarista(id: string, activo: boolean): Promise<
 
 /**
  * Borra una firma. Si ya firma notas hay que decir a qué otra firma pasan (`pasarA`), para no dejarlas sin autor; su página redirige a la de esa
- * firma. La de una cuenta ACTIVA del panel no se borra: el sistema la volvería a crear.
+ * firma. La de una cuenta ACTIVA del panel no se puede eliminar de la base (el sistema la volvería a crear): se marca como borrada (dirección
+ * `borrada-…`, inactiva), sale de la lista y de los selectores, y la cuenta sigue entrando igual.
  */
 export async function borrarComentarista(id: string, pasarA?: string | null): Promise<Resultado> {
   await admin();
   const [a] = await db.select({ id: authors.id, slug: authors.slug, name: authors.name, cuentaActiva: users.active }).from(authors).leftJoin(users, eq(authors.userId, users.id)).where(eq(authors.id, String(id))).limit(1);
   if (!a) return { ok: false, message: "Esa firma ya no existe." };
-  if (a.cuentaActiva) return { ok: false, message: `«${a.name}» es la firma de una cuenta activa del panel y volvería a aparecer. Desactiva primero la cuenta en Configuración › Personas.` };
   const [destino] = pasarA ? await db.select({ id: authors.id, slug: authors.slug, name: authors.name }).from(authors).where(eq(authors.id, String(pasarA))).limit(1) : [];
   if (pasarA && (!destino || destino.id === a.id)) return { ok: false, message: "Elige otra firma para recibir las notas." };
   const notas = await db.transaction(async (tx) => {
@@ -107,7 +107,8 @@ export async function borrarComentarista(id: string, pasarA?: string | null): Pr
       await tx.update(redirects).set({ toPath: hacia }).where(eq(redirects.toPath, desde));
       await tx.insert(redirects).values({ fromPath: desde, toPath: hacia, statusCode: 301 }).onConflictDoUpdate({ target: redirects.fromPath, set: { toPath: hacia, statusCode: 301 } });
     }
-    await tx.delete(authors).where(eq(authors.id, a.id));
+    if (a.cuentaActiva) await tx.update(authors).set({ slug: `${PREFIJO_BORRADA}${a.id}`, active: false, avatarUrl: null, bio: null }).where(eq(authors.id, a.id));
+    else await tx.delete(authors).where(eq(authors.id, a.id));
     return suyas;
   });
   if (notas.length && !destino) return { ok: false, message: `«${a.name}» firma ${notas.length} nota${notas.length === 1 ? "" : "s"}: elige a qué firma pasan.` };
