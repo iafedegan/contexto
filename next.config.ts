@@ -6,6 +6,14 @@ const CSP = cabeceraCsp();
 // /api-docs (Scalar) necesita `eval` y sus tipografías: política propia, solo para esa ruta.
 const CSP_DOCS = cabeceraCsp(process.env, { documentacionApi: true });
 
+/**
+ * Cuánto guarda la red de Vercel la portada, las secciones y las páginas institucionales. Publicar o cambiar algo en el panel borra la copia
+ * al instante (etiqueta `portal`, ver `invalidarCache`): este plazo solo cubre lo que cambia solo (p. ej. un anuncio que vence).
+ */
+const CACHE_RED = "s-maxage=900, stale-while-revalidate=3600";
+// Páginas de texto fijo (sin formularios ni datos de quien las visita).
+const INSTITUCIONALES = "quienes-somos|terminos-y-condiciones|derechos-de-autor|politica-editorial|politica-de-ia|politica-de-privacidad|politica-de-cookies|accesibilidad|preguntas-frecuentes";
+
 // Configuración de Next.js: cabeceras de seguridad, imágenes remotas permitidas, límite de las acciones y versión del despliegue.
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -82,11 +90,11 @@ const nextConfig: NextConfig = {
         // y por eso la CDN nunca las guardaba: cada visita daba MISS y volvía a
         // consultar Supabase. Next pisa `Cache-Control` en estas rutas, por eso se usa la
         // cabecera propia de la CDN de Vercel. Deja que el borde las sirva desde
-        // caché 5 min (y siga sirviéndolas mientras se refrescan en segundo
+        // caché 15 min (y siga sirviéndolas mientras se refrescan en segundo
         // plano). Cada combinación de filtros/paginación es una URL propia.
         source: "/",
         headers: [
-          { key: "Vercel-CDN-Cache-Control", value: "s-maxage=300, stale-while-revalidate=3600" },
+          { key: "Vercel-CDN-Cache-Control", value: CACHE_RED },
           // Etiqueta para que el panel borre estas copias al guardar (ver `invalidarCache`).
           { key: "Vercel-Cache-Tag", value: "portal" },
         ],
@@ -94,8 +102,15 @@ const nextConfig: NextConfig = {
       {
         source: "/categoria/:slug",
         headers: [
-          { key: "Vercel-CDN-Cache-Control", value: "s-maxage=300, stale-while-revalidate=3600" },
+          { key: "Vercel-CDN-Cache-Control", value: CACHE_RED },
           // Etiqueta para que el panel borre estas copias al guardar (ver `invalidarCache`).
+          { key: "Vercel-Cache-Tag", value: "portal" },
+        ],
+      },
+      {
+        source: `/:pagina(${INSTITUCIONALES})`,
+        headers: [
+          { key: "Vercel-CDN-Cache-Control", value: CACHE_RED },
           { key: "Vercel-Cache-Tag", value: "portal" },
         ],
       },

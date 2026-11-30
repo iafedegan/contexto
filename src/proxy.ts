@@ -169,11 +169,11 @@ export async function proxy(req: NextRequest) {
       maxAge: INACTIVIDAD_SEG,
     });
   }
-  // La portada no cambia según quien la mira (en producción no lee cookies): la red de Vercel la guarda un minuto y sirve la copia
-  // mientras la renueva (hasta diez minutos), así la primera respuesta no espera al servidor ni a la base de datos. El navegador sigue
+  // La portada no cambia según quien la mira (en producción no lee cookies): la red de Vercel la guarda 15 minutos y sirve la copia
+  // mientras la renueva (hasta una hora), así la primera respuesta no espera al servidor ni a la base de datos. El navegador sigue
   // sin guardarla (`Cache-Control` intacto): solo cambia lo que hace la red. Con búsqueda en la dirección (?…) no se guarda.
   if (req.method === "GET" && !search && pathname === "/") {
-    res.headers.set("Vercel-CDN-Cache-Control", "max-age=60, stale-while-revalidate=600");
+    res.headers.set("Vercel-CDN-Cache-Control", "max-age=900, stale-while-revalidate=3600");
     // Con esta etiqueta el panel borra la copia al guardar (ver `invalidarCache`), sin esperar a que caduque.
     res.headers.set("Vercel-Cache-Tag", "portal");
   }
