@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Maximize2 } from "lucide-react";
 import { CoverArt } from "@/components/cover-art";
 import { ArticleBody } from "@/components/article-body";
+import { EmbedAltura } from "@/components/embed-altura";
+import { incrustarEnlaces } from "@/lib/embeds";
 
 // Datos del marco del sitio para la vista previa: plantilla, estilos e identidad.
 export type SitePreviewChrome = {
@@ -158,7 +160,10 @@ export function Frame({
                   )}
                 </figure>
                 {bodyHtml ? (
-                  <ArticleBody className="prose prose-drop mt-12 !max-w-none" html={bodyHtml} />
+                  <>
+                    <EmbedAltura />
+                    <ArticleBody className="prose prose-drop mt-12 !max-w-none" html={incrustarEnlaces(bodyHtml)} />
+                  </>
                 ) : (
                   <p className="mt-12 italic text-[var(--fg-muted)]">Sin cuerpo todavía.</p>
                 )}

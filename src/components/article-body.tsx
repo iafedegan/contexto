@@ -46,6 +46,14 @@ function marcadoresAGraficas(html: string): string {
   );
 }
 
+/**
+ * Las publicaciones de redes traen su alto en el atributo `height`, pero el estilo de los textos pone `height: auto` a todo iframe y quedaban en
+ * 150 px, cortadas. Aquí el alto pasa a estilo en línea; las que avisan cuánto miden (`EmbedAltura`) lo ajustan después.
+ */
+export function altoDeRedes(html: string): string {
+  return html.replace(/(<figure[^>]*\blx-embed-social\b[^>]*>\s*<iframe\b)([^>]*?\sheight="(\d{2,4})")/g, (_m, inicio: string, resto: string, alto: string) => `${inicio} style="height:${alto}px"${resto}`);
+}
+
 // Cuerpo de una nota: HTML ya saneado, con tablas desplazables, fuentes plegables y gráficas interactivas.
 /**
  * Una columna suele abrir con la firma en su propio párrafo («Por José de Silvestri, gerente técnico de …»): ese párrafo no lleva la capitular,
@@ -57,7 +65,7 @@ export function marcarFirma(html: string): string {
 }
 
 export function ArticleBody({ html: crudo, className }: { html: string; className?: string }) {
-  const html = marcarFirma(envolverTablas(fuentesDesplegables(marcadoresAGraficas(crudo))));
+  const html = marcarFirma(envolverTablas(fuentesDesplegables(marcadoresAGraficas(altoDeRedes(crudo)))));
   const parts: React.ReactNode[] = [];
   let last = 0;
   let k = 0;
