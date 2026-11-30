@@ -1,5 +1,5 @@
 import { t, type Locale } from "@/lib/i18n";
-import { notFound } from "next/navigation";
+import { resolverRutaAntigua } from "./ruta-antigua";
 import type { Metadata } from "next";
 import { SectionGrid } from "@/components/section/section-layout";
 import { JsonLd } from "@/components/json-ld";
@@ -31,7 +31,7 @@ async function generateMetadataImpl({ params }: Params): Promise<Metadata> {
 async function AuthorPage({ params, locale }: Params & { locale: Locale }) {
   const { slug } = await params;
   const data = await getAuthorWithArticles(slug).catch(() => null);
-  if (!data) notFound();
+  if (!data) return resolverRutaAntigua(["autor", slug]); // firma borrada (redirige a la que recibió sus notas) o inexistente (404)
 
   const site = await getSiteTheme();
 

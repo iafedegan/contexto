@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { articles, authors, mediaAssets } from "@/db/schema";
+import { articles, authors, mediaAssets, redirects, users } from "@/db/schema";
 import { revalidarNotas } from "@/lib/article-ops";
 import { requireRole } from "@/lib/auth";
 import { crearFirma } from "@/lib/user-authors";
@@ -19,13 +19,23 @@ const refrescar = () => {
 /** Solo un administrador maneja las firmas. */
 const admin = () => requireRole("administrador");
 
-/** Crea una firma (comentarista o autor sin cuenta); si ya existe una con ese nombre no la duplica. */
-export async function crearComentarista(nombre: string): Promise<Resultado> {
+/** Crea una firma (comentarista o autor sin cuenta) con su biografía y su foto de la biblioteca; si ya existe una con ese nombre no la duplica ni la cambia. */
+export async function crearComentarista(datos: { nombre: string; bio?: string; fotoId?: string | null }): Promise<Resultado> {
   await admin();
-  const r = await crearFirma(String(nombre ?? ""));
+  let foto: string | null = null;
+  if (datos?.fotoId) {
+    const [f] = await db.select({ url: mediaAssets.url, kind: mediaAssets.kind }).from(mediaAssets).where(eq(mediaAssets.id, String(datos.fotoId))).limit(1);
+    if (!f || f.kind !== "imagen") return { ok: false, message: "Elige una imagen de la biblioteca." };
+    foto = f.url;
+  }
+  const r = await crearFirma(String(datos?.nombre ?? ""));
   if (!r.ok) return { ok: false, message: r.message };
+  if (!r.creada) return { ok: false, message: `Ya existe «${r.name}». Búscalo en la lista para editarlo.` };
+  const bio = String(datos.bio ?? "").trim().slice(0, 600);
+  if (bio || foto) await db.update(authors).set({ bio: bio || null, avatarUrl: foto }).where(eq(authors.id, r.id));
   refrescar();
-  return { ok: true, message: r.creada ? `Se creó «${r.name}».` : `Ya existía «${r.name}».` };
+  invalidarCache(TAG_CONTENIDO);
+  return { ok: true, message: `Se creó «${r.name}».` };
 }
 
 /** Cambia el nombre y la biografía. La dirección (slug) no cambia, para no romper los enlaces ya publicados. */
@@ -73,15 +83,38 @@ export async function activarComentarista(id: string, activo: boolean): Promise<
   return { ok: true };
 }
 
-/** Borra una firma. Si ya firma notas no se borra (dejaría las notas sin autor): se inactiva. Una firma de una cuenta del panel tampoco se borra. */
-export async function borrarComentarista(id: string): Promise<Resultado> {
+/**
+ * Borra una firma. Si ya firma notas hay que decir a qué otra firma pasan (`pasarA`), para no dejarlas sin autor; su página redirige a la de esa
+ * firma. La de una cuenta ACTIVA del panel no se borra: el sistema la volvería a crear.
+ */
+export async function borrarComentarista(id: string, pasarA?: string | null): Promise<Resultado> {
   await admin();
-  const [a] = await db.select({ id: authors.id, userId: authors.userId, name: authors.name }).from(authors).where(eq(authors.id, String(id))).limit(1);
+  const [a] = await db.select({ id: authors.id, slug: authors.slug, name: authors.name, cuentaActiva: users.active }).from(authors).leftJoin(users, eq(authors.userId, users.id)).where(eq(authors.id, String(id))).limit(1);
   if (!a) return { ok: false, message: "Esa firma ya no existe." };
-  if (a.userId) return { ok: false, message: "Es la firma de una cuenta del panel: no se borra. Si ya no escribe, inactívala (o desactiva su cuenta en Configuración › Personas)." };
-  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(articles).where(eq(articles.authorId, a.id));
-  if (n > 0) return { ok: false, message: `«${a.name}» firma ${n} nota${n === 1 ? "" : "s"}: no se puede borrar sin dejarlas sin autor. Inactívala para que no se ofrezca más.` };
-  await db.delete(authors).where(eq(authors.id, a.id));
+  if (a.cuentaActiva) return { ok: false, message: `«${a.name}» es la firma de una cuenta activa del panel y volvería a aparecer. Desactiva primero la cuenta en Configuración › Personas.` };
+  const [destino] = pasarA ? await db.select({ id: authors.id, slug: authors.slug, name: authors.name }).from(authors).where(eq(authors.id, String(pasarA))).limit(1) : [];
+  if (pasarA && (!destino || destino.id === a.id)) return { ok: false, message: "Elige otra firma para recibir las notas." };
+  const notas = await db.transaction(async (tx) => {
+    // La fila se bloquea para que nadie le asigne notas entre el conteo y el borrado.
+    await tx.select({ id: authors.id }).from(authors).where(eq(authors.id, a.id)).for("update");
+    const suyas = await tx.select({ id: articles.id }).from(articles).where(eq(articles.authorId, a.id));
+    if (suyas.length && !destino) return suyas;
+    if (destino) {
+      await tx.update(articles).set({ authorId: destino.id }).where(eq(articles.authorId, a.id));
+      const desde = `/autor/${a.slug}`;
+      const hacia = `/autor/${destino.slug}`;
+      await tx.delete(redirects).where(eq(redirects.fromPath, hacia));
+      await tx.update(redirects).set({ toPath: hacia }).where(eq(redirects.toPath, desde));
+      await tx.insert(redirects).values({ fromPath: desde, toPath: hacia, statusCode: 301 }).onConflictDoUpdate({ target: redirects.fromPath, set: { toPath: hacia, statusCode: 301 } });
+    }
+    await tx.delete(authors).where(eq(authors.id, a.id));
+    return suyas;
+  });
+  if (notas.length && !destino) return { ok: false, message: `«${a.name}» firma ${notas.length} nota${notas.length === 1 ? "" : "s"}: elige a qué firma pasan.` };
+  await revalidarNotas(notas.slice(0, 10).map((n) => n.id));
   refrescar();
-  return { ok: true, message: "Borrada." };
+  invalidarCache(TAG_CONTENIDO);
+  revalidatePath(`/autor/${a.slug}`);
+  revalidatePath("/categoria/columnistas");
+  return { ok: true, message: destino && notas.length ? `Borrada. Sus ${notas.length} nota${notas.length === 1 ? "" : "s"} ahora las firma «${destino.name}».` : "Borrada." };
 }

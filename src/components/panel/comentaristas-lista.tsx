@@ -16,7 +16,12 @@ export function ComentaristasLista({ filas }: { filas: FilaComentarista[] }) {
   const [editando, setEditando] = useState<string | null>(null);
   const [nombre, setNombre] = useState("");
   const [bio, setBio] = useState("");
-  const [nuevo, setNuevo] = useState("");
+  // Formulario de alta: null = cerrado.
+  const [alta, setAlta] = useState<{ nombre: string; bio: string; foto: { id: string; url: string } | null } | null>(null);
+  const [fotoAlta, setFotoAlta] = useState(false);
+  // Firma con notas que se va a borrar y a quién pasan.
+  const [borrando, setBorrando] = useState<FilaComentarista | null>(null);
+  const [pasarA, setPasarA] = useState("");
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [ocupado, empezar] = useTransition();
   // Firma a la que se le está eligiendo foto en la biblioteca.
@@ -36,15 +41,42 @@ export function ComentaristasLista({ filas }: { filas: FilaComentarista[] }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <form
-        className="flex flex-wrap items-end gap-2"
-        onSubmit={(e) => { e.preventDefault(); correr(() => crearComentarista(nuevo), () => setNuevo("")); }}
-      >
-        <label className="flex min-w-60 flex-1 flex-col gap-1 text-sm font-medium">Agregar un comentarista
-          <input value={nuevo} onChange={(e) => setNuevo(e.target.value)} placeholder="Nombre y apellido" className={campo} />
-        </label>
-        <button disabled={ocupado || nuevo.trim().length < 2} className="lx-btn disabled:opacity-50"><Plus size={15} aria-hidden /> Agregar</button>
-      </form>
+      {!alta ? (
+        <button type="button" onClick={() => { setAviso(null); setAlta({ nombre: "", bio: "", foto: null }); }} className="lx-btn w-fit"><Plus size={15} aria-hidden /> Agregar comentarista</button>
+      ) : (
+        <form
+          className="flex flex-col gap-3 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--surface)] p-4"
+          onSubmit={(e) => { e.preventDefault(); correr(() => crearComentarista({ nombre: alta.nombre, bio: alta.bio, fotoId: alta.foto?.id }), () => setAlta(null)); }}
+        >
+          <p className="font-semibold">Nuevo comentarista</p>
+          <div className="flex flex-wrap items-start gap-4">
+            <div className="flex flex-col items-center gap-1.5">
+              <button type="button" onClick={() => setFotoAlta(true)} aria-label="Elegir foto de la biblioteca" className="grid size-24 place-items-center overflow-hidden rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:border-[var(--accent)]">
+                {alta.foto ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={alta.foto.url} alt="" className="size-full object-cover" />
+                ) : (
+                  <ImagePlus size={26} aria-hidden />
+                )}
+              </button>
+              <button type="button" onClick={() => (alta.foto ? setAlta({ ...alta, foto: null }) : setFotoAlta(true))} className="lx-link text-xs font-medium">{alta.foto ? "Quitar foto" : "Elegir foto"}</button>
+            </div>
+            <div className="flex min-w-60 flex-1 flex-col gap-2">
+              <label className="flex flex-col gap-1 text-sm font-medium">Nombre y apellido
+                <input value={alta.nombre} onChange={(e) => setAlta({ ...alta, nombre: e.target.value })} maxLength={80} required autoFocus className={campo} />
+              </label>
+              <label className="flex flex-col gap-1 text-sm font-medium">Biografía corta (opcional)
+                <textarea value={alta.bio} onChange={(e) => setAlta({ ...alta, bio: e.target.value })} rows={3} maxLength={600} className={`${campo} resize-y`} />
+              </label>
+            </div>
+          </div>
+          {aviso && !aviso.ok && <p role="alert" className="text-sm text-[#b4232a]">{aviso.texto}</p>}
+          <div className="flex gap-2">
+            <button disabled={ocupado || alta.nombre.trim().length < 2} className="lx-btn disabled:opacity-50">{ocupado ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Check size={15} aria-hidden />} Guardar</button>
+            <button type="button" onClick={() => { setAlta(null); setAviso(null); }} className="inline-flex items-center gap-1 px-3 text-sm text-[var(--fg-muted)] hover:text-[var(--fg)]"><X size={14} aria-hidden /> Cancelar</button>
+          </div>
+        </form>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-60 flex-1">
@@ -97,14 +129,38 @@ export function ComentaristasLista({ filas }: { filas: FilaComentarista[] }) {
                   {f.foto && <button type="button" disabled={ocupado} onClick={() => { if (window.confirm(`¿Quitar la foto de «${f.nombre}»?`)) correr(() => fotoComentarista(f.id, null)); }} className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium hover:border-[var(--accent)] disabled:opacity-60"><X size={13} aria-hidden /> Quitar foto</button>}
                   <button type="button" onClick={() => { setEditando(f.id); setNombre(f.nombre); setBio(f.bio); setAviso(null); }} className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium hover:border-[var(--accent)]"><Pencil size={13} aria-hidden /> Editar</button>
                   <button type="button" disabled={ocupado} onClick={() => correr(() => activarComentarista(f.id, !f.activo))} className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium hover:border-[var(--accent)] disabled:opacity-60"><Power size={13} aria-hidden /> {f.activo ? "Inactivar" : "Activar"}</button>
-                  <button type="button" disabled={ocupado} onClick={() => { if (window.confirm(`¿Borrar a «${f.nombre}»? No se puede deshacer.`)) correr(() => borrarComentarista(f.id)); }} className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium text-[#b4232a] hover:border-[#b4232a] disabled:opacity-60"><Trash2 size={13} aria-hidden /> Borrar</button>
+                  <button type="button" disabled={ocupado} onClick={() => {
+                    setAviso(null);
+                    if (f.notas > 0 && f.cuentaActiva !== true) { setPasarA(""); setBorrando(f); }
+                    else if (f.cuentaActiva === true || window.confirm(`¿Borrar a «${f.nombre}»? No se puede deshacer.`)) correr(() => borrarComentarista(f.id));
+                  }} className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium text-[#b4232a] hover:border-[#b4232a] disabled:opacity-60"><Trash2 size={13} aria-hidden /> Borrar</button>
                 </div>
+              </div>
+            )}
+            {borrando?.id === f.id && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[var(--radius)] border border-[#b4232a]/40 bg-[#b4232a]/5 p-3 text-sm">
+                <label className="flex min-w-60 flex-1 flex-col gap-1">
+                  <span>Antes de borrar, ¿quién firma ahora sus {f.notas} nota{f.notas === 1 ? "" : "s"}?</span>
+                  <select value={pasarA} onChange={(e) => setPasarA(e.target.value)} className={campo}>
+                    <option value="">— Elige una firma —</option>
+                    {filas.filter((o) => o.id !== f.id).map((o) => <option key={o.id} value={o.id}>{o.nombre}{o.activo ? "" : " (inactivo)"}</option>)}
+                  </select>
+                </label>
+                <button type="button" disabled={ocupado || !pasarA} onClick={() => correr(() => borrarComentarista(f.id, pasarA), () => setBorrando(null))} className="lx-btn !bg-[#b4232a] disabled:opacity-50"><Trash2 size={14} aria-hidden /> Pasar notas y borrar</button>
+                <button type="button" onClick={() => setBorrando(null)} className="px-3 text-[var(--fg-muted)] hover:text-[var(--fg)]">Cancelar</button>
               </div>
             )}
           </li>
         ))}
         {!lista.length && <li className="rounded-[var(--radius)] border border-dashed border-[var(--border)] px-3 py-6 text-center text-sm text-[var(--fg-muted)]">No hay nadie con ese filtro.</li>}
       </ul>
+      {fotoAlta && (
+        <SelectorBiblioteca
+          ayuda="Elige la foto del comentarista."
+          onCerrar={() => setFotoAlta(false)}
+          onElegir={(a) => { setAlta((x) => (x ? { ...x, foto: { id: a.id, url: a.url } } : x)); setFotoAlta(false); }}
+        />
+      )}
       {eligiendo && (
         <SelectorBiblioteca
           ayuda={`Elige la foto de ${eligiendo.nombre}.`}
