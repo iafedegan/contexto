@@ -2,8 +2,8 @@
  * Política de seguridad de contenido (CSP) del sitio (hallazgo H-14). Es una función pura (recibe el entorno) para poder
  * probarla sin servidor, y la usa `next.config.ts` para armar la cabecera.
  *
- * Modo OBLIGATORIO por defecto en producción: el navegador bloquea lo que no esté permitido y avisa a
- * `/api/csp-report`. Dos válvulas, sin tocar código:
+ * Modo OBLIGATORIO por defecto en producción: el navegador bloquea lo que no esté permitido (y, con `CSP_REPORTS=1`, avisa a
+ * `/api/csp-report`). Dos válvulas, sin tocar código:
  *  - `CSP_MODE=report-only` vuelve al modo solo-informe (para investigar un bloqueo que afecte a algo legítimo).
  *  - `CSP_SCRIPT_SRC_EXTRA`, `CSP_STYLE_SRC_EXTRA`, `CSP_IMG_SRC_EXTRA`, `CSP_CONNECT_SRC_EXTRA`, `CSP_FRAME_SRC_EXTRA` y
  *    `CSP_MEDIA_SRC_EXTRA` añaden orígenes (separados por espacios o comas) a cada directiva. Es lo que hay que hacer al
@@ -70,7 +70,9 @@ export function cabeceraCsp(
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'self'",
-    "report-uri /api/csp-report",
+    // Los avisos están apagados por defecto: cada bloqueo (una audiencia de Google, un script AMP de una nota vieja) era una invocación
+    // pagada y eran miles al día. Con `CSP_REPORTS=1` se encienden mientras se investiga algo.
+    ...(env.CSP_REPORTS === "1" ? ["report-uri /api/csp-report"] : []),
   ].join("; ");
 
   // Fuera de producción (`next dev`) Next usa `eval` y estilos inyectados para la recarga en caliente: solo informe.

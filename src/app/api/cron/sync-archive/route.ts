@@ -3,7 +3,7 @@ import { syncArchiveIndex } from "@/lib/archive-client";
 import { cronAutorizado } from "@/lib/cron-auth";
 
 /**
- * Job periódico de sincronización del archivo histórico (SOLO LECTURA). Programado en vercel.json (a diario).
+ * Job periódico de sincronización del archivo histórico (SOLO LECTURA). Ya no se programa (el archivo está migrado); se puede llamar a mano.
  * Protegido con CRON_SECRET.
  *
  * La sincronización es REANUDABLE: el cursor se guarda tras cada página (ver `src/lib/archive-client.ts`), así que

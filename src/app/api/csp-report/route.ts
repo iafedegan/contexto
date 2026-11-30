@@ -10,6 +10,8 @@ import { clientIp, hit } from "@/lib/rate-limit";
  * relleno no llena los logs ni cuesta dinero; un fallo real sigue siendo visible porque se repite en muchas IP.
  */
 export async function POST(req: Request) {
+  // Apagados: las páginas guardadas antes aún mandan avisos; se responden sin tocar la base.
+  if (process.env.CSP_REPORTS !== "1") return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   try {
     const [porIp, global] = await Promise.all([hit(`csp:${clientIp(req.headers)}`, 20, 3600), hit("csp:global", 200, 3600)]);
     if (porIp.allowed && global.allowed) {

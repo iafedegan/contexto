@@ -5,7 +5,7 @@ import { aplicarEnVivoAutomatico } from "@/lib/en-vivo-auto";
 
 /**
  * Modo automático de «En vivo» (/panel/en-vivo): mira si el canal de YouTube está transmitiendo y enciende o apaga la transmisión de la
- * portada. Lo llama Vercel Cron cada 2 minutos (vercel.json); exige el secreto del cron.
+ * portada. Lo llama Vercel Cron cada 5 minutos (vercel.json); exige el secreto del cron.
  */
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;

@@ -34,7 +34,7 @@ export function EnVivoForm({ inicial }: { inicial: EnVivoConfig }) {
           <span>
             Encender solo cuando el canal empiece a transmitir
             <span className="mt-0.5 block text-xs font-normal text-[var(--fg-muted)]">
-              Cada 2 minutos se revisa el canal de YouTube. Si está en vivo, el directo ocupa la portada y se avisa a los suscriptores; cuando termina,
+              Cada 5 minutos se revisa el canal de YouTube. Si está en vivo, el directo ocupa la portada y se avisa a los suscriptores; cuando termina,
               se apaga solo. Una transmisión encendida a mano nunca se apaga sola.
             </span>
           </span>

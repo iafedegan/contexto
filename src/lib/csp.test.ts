@@ -18,7 +18,7 @@ test("cierra lo que importa: objetos, base, formularios, marcos, y no admite eva
   assert.equal(dir(value, "frame-ancestors"), "frame-ancestors 'self'");
   assert.equal(dir(value, "default-src"), "default-src 'self'");
   assert.ok(!value.includes("unsafe-eval"));
-  assert.ok(value.includes("report-uri /api/csp-report"));
+  assert.ok(!value.includes("report-uri"), "los avisos van apagados: cada uno es una invocación pagada");
 });
 
 test("los scripts solo se cargan de los orígenes que el sitio usa de verdad", () => {

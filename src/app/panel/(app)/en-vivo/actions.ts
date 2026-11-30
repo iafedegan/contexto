@@ -63,11 +63,11 @@ export async function guardarEnVivo(_prev: EnVivoState, formData: FormData): Pro
     const res = await avisarEnVivo(config);
     aviso = res ? ` Notificación enviada a ${res.enviados} navegador(es).` : " No se pudo enviar la notificación.";
   }
-  const modo = config.auto ? ` Modo automático encendido: se revisa ${config.canal} cada 2 minutos.` : "";
+  const modo = config.auto ? ` Modo automático encendido: se revisa ${config.canal} cada 5 minutos.` : "";
   return { ok: true, message: (config.activo ? "Transmisión activa: ya aparece en la portada." : "Transmisión apagada: la portada vuelve a la nota principal.") + aviso + modo };
 }
 
-/** «Revisar ahora»: hace en el momento lo que el cron hace cada 2 minutos. */
+/** «Revisar ahora»: hace en el momento lo que el cron hace cada 5 minutos. */
 export async function revisarEnVivoAhora(): Promise<EnVivoState> {
   await requirePermiso("en_vivo");
   const r = await aplicarEnVivoAutomatico().catch(() => null);
@@ -86,7 +86,7 @@ export async function revisarEnVivoAhora(): Promise<EnVivoState> {
     vivo: "El canal está en vivo.",
     programado: "El canal tiene un directo programado: se encenderá solo cuando empiece.",
     sin: "El canal no está transmitiendo ahora.",
-    error: "YouTube no respondió; se vuelve a intentar en 2 minutos.",
+    error: "YouTube no respondió; se vuelve a intentar en 5 minutos.",
   };
   return { ok: r.estado !== "error", message: que[r.cambio] ?? estado[r.estado] ?? "Revisado." };
 }

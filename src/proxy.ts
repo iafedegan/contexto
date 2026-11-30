@@ -197,6 +197,6 @@ function applyHeaders(res: NextResponse, pathname?: string, host?: string | null
 // Rutas a las que se aplica el filtro: todas menos los archivos estáticos.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|_not-found|favicon.ico|robots.txt|sitemap.xml|feed.xml|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|css|js)$).*)",
+    "/((?!api/(?:csp-report|en-vivo|ultima-hora|anuncios|cintillo)(?:$|/|\\?)|_next/static|_next/image|_not-found|favicon.ico|robots.txt|sitemap.xml|feed.xml|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|css|js)$).*)",
   ],
 };

@@ -4,7 +4,7 @@ import { vectorizarPendientes } from "@/lib/vectorizar";
 
 /**
  * Vectoriza las notas publicadas que todavía no tienen embedding, para que el asistente las encuentre por significado y no solo por palabras.
- * Programado en vercel.json cada 5 minutos: cada llamada avanza lo que cabe en ~4 minutos y responde cuántas faltan (`pendientes`); cuando
+ * Programado en vercel.json cada hora (cada nota se vectoriza al publicarse; esto recoge lo que haya quedado): cada llamada avanza lo que cabe en ~4 minutos y responde cuántas faltan (`pendientes`); cuando
  * llegan a 0 las siguientes responden al instante. Protegido con CRON_SECRET.
  */
 export const maxDuration = 300;

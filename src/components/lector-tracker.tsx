@@ -6,7 +6,7 @@ import { MED_EVENT, MODO_EVENT, decisionMedicion, visitante } from "@/lib/medici
 /**
  * Mide CÓMO se lee una nota, solo si la persona aceptó la medición: hasta dónde baja, cuántos segundos la tiene a la vista
  * y desde dónde llegó. Espera cinco segundos (un rebote inmediato no es una lectura, igual que el contador simple), pide un
- * código de lectura y luego manda el avance cada 15 segundos y al salir (`sendBeacon`). Con «reducir datos» del navegador
+ * código de lectura y luego manda el avance cada minuto y al salir (`sendBeacon`). Con «reducir datos» del navegador
  * o sin permiso no hace nada. No guarda nada en el dispositivo más que la cookie de código del visitante.
  */
 export function LectorTracker({ slug }: { slug: string }) {
@@ -69,7 +69,7 @@ export function LectorTracker({ slug }: { slug: string }) {
       // Cuenta un segundo solo si la pestaña está a la vista y la ventana tiene el foco.
       const reloj = setInterval(() => {
         if (document.visibilityState === "visible") segundos += 1;
-        if (segundos > 0 && segundos % 15 === 0) mandar();
+        if (segundos > 0 && segundos % 60 === 0) mandar();
       }, 1000);
       const alOcultar = () => document.visibilityState === "hidden" && mandar();
       const alScroll = () => avance();

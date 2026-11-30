@@ -21,7 +21,7 @@ export type PasadaProgramadas = { ids: string[]; slugs: string[] };
  * Las lecturas públicas YA NO escriben: no la llaman. La ejecutan, en este orden de fiabilidad:
  *  - el cron de Vercel (`/api/cron/publish-scheduled`; diario en el plan Hobby, cada minuto o cinco con un
  *    programador externo o el plan Pro),
- *  - el aviso del navegador (`/api/programadas`, ver `ProgramadasTick`): como mucho una vez por minuto en todo el
+ *  - el aviso del navegador (`/api/programadas`, ver páginas guardadas antes): como mucho una vez por minuto en todo el
  *    sitio, para que una nota programada salga a su hora aunque el cron sea diario.
  *
  * Debe llamarse desde un manejador de ruta o una acción del servidor, nunca durante un render: revalida.

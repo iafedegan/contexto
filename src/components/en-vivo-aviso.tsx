@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Radio, X } from "lucide-react";
 
 // Cada cuánto se pregunta si hay transmisión mientras la app está visible.
-const CADA_MS = 30_000;
+const CADA_MS = 120_000;
 // Clave donde se recuerda el video cuyo aviso ya se descartó.
 const VISTO_KEY = "cg:en-vivo-visto";
 
@@ -13,7 +13,7 @@ type Estado = { activo: boolean; videoId: string; titulo: string };
 
 /**
  * Avisa dentro de la app abierta (sitio o PWA) cuando empieza un en vivo, sin esperar a recargar.
- * Consulta /api/en-vivo cada 30 s mientras la pestaña está visible y al volver a ella.
+ * Consulta /api/en-vivo cada 2 minutos mientras la pestaña está visible y al volver a ella.
  */
 export function EnVivoAviso() {
   const [estado, setEstado] = useState<Estado | null>(null);
@@ -32,7 +32,7 @@ export function EnVivoAviso() {
     const consultar = async () => {
       if (document.visibilityState !== "visible") return;
       try {
-        const r = await fetch("/api/en-vivo", { cache: "no-store" });
+        const r = await fetch("/api/en-vivo");
         if (r.ok && vivo) setEstado((await r.json()) as Estado);
       } catch {
         /* sin conexión: se reintenta en el siguiente ciclo */
