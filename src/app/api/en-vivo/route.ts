@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { EN_VIVO_KEY } from "@/lib/en-vivo";
 import { sanitizeEnVivo } from "@/lib/en-vivo-types";
 
-// Estado de la transmisión para la app abierta. La red de Vercel guarda la respuesta un minuto: todas las pestañas abiertas comparten
+// Estado de la transmisión. El sitio ya no lo consulta (se quitó el aviso flotante); queda para las pestañas abiertas antes. La red de Vercel guarda la respuesta un minuto: todas las pestañas abiertas comparten
 // una sola consulta en vez de invocar la función una por una.
 export const dynamic = "force-dynamic";
 

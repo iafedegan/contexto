@@ -6,7 +6,7 @@ import { organizationJsonLd } from "@/lib/seo";
 import { siteUrl } from "@/lib/utils";
 import { getSiteIdentity } from "@/lib/site-identity";
 import { getSearchConsoleToken } from "@/lib/analytics-server";
-import { EnVivoAvisoDiferido, PwaAvisosDiferido } from "@/components/diferidos";
+import { PwaAvisosDiferido } from "@/components/diferidos";
 import { PwaRegister } from "@/components/pwa-register";
 import { FotoPequena } from "@/components/foto-pequena";
 import { LogoSprite } from "@/components/logo-contexto";
@@ -112,7 +112,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <JsonLd data={organizationJsonLd()} />
         <PwaRegister />
         <PwaAvisosDiferido />
-        <EnVivoAvisoDiferido />
         <FotoPequena />
         {/* Trazos del logo una sola vez por página: los logos de la cabecera los usan con <use> (ver logo-contexto.tsx). */}
         <LogoSprite />
