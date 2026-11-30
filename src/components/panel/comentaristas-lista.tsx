@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Check, Loader2, Pencil, Plus, Power, Search, Trash2, X } from "lucide-react";
-import { activarComentarista, borrarComentarista, crearComentarista, editarComentarista } from "@/app/panel/(app)/comentaristas/actions";
+import { SelectorBiblioteca } from "@/components/panel/selector-biblioteca";
+import { Check, ImagePlus, Loader2, Pencil, Plus, Power, Search, Trash2, UserRound, X } from "lucide-react";
+import { activarComentarista, borrarComentarista, crearComentarista, editarComentarista, fotoComentarista } from "@/app/panel/(app)/comentaristas/actions";
 
-export type FilaComentarista = { id: string; nombre: string; bio: string; notas: number; cuenta: string | null; cuentaActiva: boolean | null; activo: boolean };
+export type FilaComentarista = { id: string; nombre: string; bio: string; foto: string | null; notas: number; cuenta: string | null; cuentaActiva: boolean | null; activo: boolean };
 
 const campo = "w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]";
 
@@ -18,6 +19,8 @@ export function ComentaristasLista({ filas }: { filas: FilaComentarista[] }) {
   const [nuevo, setNuevo] = useState("");
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [ocupado, empezar] = useTransition();
+  // Firma a la que se le está eligiendo foto en la biblioteca.
+  const [eligiendo, setEligiendo] = useState<FilaComentarista | null>(null);
 
   const lista = useMemo(() => {
     const t = q.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -72,6 +75,14 @@ export function ComentaristasLista({ filas }: { filas: FilaComentarista[] }) {
               </form>
             ) : (
               <div className="flex flex-wrap items-center gap-3">
+                <button type="button" disabled={ocupado} onClick={() => { setAviso(null); setEligiendo(f); }} title="Elegir foto de la biblioteca" aria-label={`Elegir foto de ${f.nombre}`} className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:border-[var(--accent)]">
+                  {f.foto ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={f.foto} alt="" loading="lazy" className="size-full object-cover" />
+                  ) : (
+                    <UserRound size={22} aria-hidden />
+                  )}
+                </button>
                 {/* Base de 14rem: en el celular los botones bajan a otra línea en vez de aplastar el nombre y el correo. */}
                 <div className="min-w-0 flex-1 basis-56 [overflow-wrap:anywhere]">
                   <p className="flex flex-wrap items-center gap-2 font-semibold">
@@ -81,7 +92,9 @@ export function ComentaristasLista({ filas }: { filas: FilaComentarista[] }) {
                   </p>
                   <p className="text-xs text-[var(--fg-muted)]">{f.notas} nota{f.notas === 1 ? "" : "s"}{f.cuenta ? ` · ${f.cuenta}` : ""}{f.bio ? ` · ${f.bio.slice(0, 90)}${f.bio.length > 90 ? "…" : ""}` : ""}</p>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button type="button" disabled={ocupado} onClick={() => { setAviso(null); setEligiendo(f); }} className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium hover:border-[var(--accent)] disabled:opacity-60"><ImagePlus size={13} aria-hidden /> {f.foto ? "Cambiar foto" : "Foto"}</button>
+                  {f.foto && <button type="button" disabled={ocupado} onClick={() => { if (window.confirm(`¿Quitar la foto de «${f.nombre}»?`)) correr(() => fotoComentarista(f.id, null)); }} className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium hover:border-[var(--accent)] disabled:opacity-60"><X size={13} aria-hidden /> Quitar foto</button>}
                   <button type="button" onClick={() => { setEditando(f.id); setNombre(f.nombre); setBio(f.bio); setAviso(null); }} className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium hover:border-[var(--accent)]"><Pencil size={13} aria-hidden /> Editar</button>
                   <button type="button" disabled={ocupado} onClick={() => correr(() => activarComentarista(f.id, !f.activo))} className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium hover:border-[var(--accent)] disabled:opacity-60"><Power size={13} aria-hidden /> {f.activo ? "Inactivar" : "Activar"}</button>
                   <button type="button" disabled={ocupado} onClick={() => { if (window.confirm(`¿Borrar a «${f.nombre}»? No se puede deshacer.`)) correr(() => borrarComentarista(f.id)); }} className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium text-[#b4232a] hover:border-[#b4232a] disabled:opacity-60"><Trash2 size={13} aria-hidden /> Borrar</button>
@@ -92,6 +105,13 @@ export function ComentaristasLista({ filas }: { filas: FilaComentarista[] }) {
         ))}
         {!lista.length && <li className="rounded-[var(--radius)] border border-dashed border-[var(--border)] px-3 py-6 text-center text-sm text-[var(--fg-muted)]">No hay nadie con ese filtro.</li>}
       </ul>
+      {eligiendo && (
+        <SelectorBiblioteca
+          ayuda={`Elige la foto de ${eligiendo.nombre}.`}
+          onCerrar={() => setEligiendo(null)}
+          onElegir={(a) => { const id = eligiendo.id; setEligiendo(null); correr(() => fotoComentarista(id, a.id)); }}
+        />
+      )}
     </div>
   );
 }

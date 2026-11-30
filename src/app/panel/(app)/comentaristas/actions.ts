@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { articles, authors } from "@/db/schema";
+import { articles, authors, mediaAssets } from "@/db/schema";
+import { revalidarNotas } from "@/lib/article-ops";
 import { requireRole } from "@/lib/auth";
 import { crearFirma } from "@/lib/user-authors";
 import { invalidarCache, TAG_CONTENIDO } from "@/lib/data-cache";
@@ -37,6 +38,27 @@ export async function editarComentarista(id: string, nombre: string, bio: string
   if (!filas.length) return { ok: false, message: "Esa firma ya no existe." };
   refrescar();
   return { ok: true, message: "Guardado." };
+}
+
+/** Pone en la firma una foto de la biblioteca (por el id del archivo, nunca una dirección suelta) o la quita (`null`). */
+export async function fotoComentarista(id: string, activoId: string | null): Promise<Resultado> {
+  await admin();
+  let url: string | null = null;
+  if (activoId !== null) {
+    const [foto] = await db.select({ url: mediaAssets.url, kind: mediaAssets.kind }).from(mediaAssets).where(eq(mediaAssets.id, String(activoId))).limit(1);
+    if (!foto || foto.kind !== "imagen") return { ok: false, message: "Elige una imagen de la biblioteca." };
+    url = foto.url;
+  }
+  const [firma] = await db.update(authors).set({ avatarUrl: url }).where(eq(authors.id, String(id))).returning({ slug: authors.slug });
+  if (!firma) return { ok: false, message: "Esa firma ya no existe." };
+  // La foto sale en su página, en el directorio de columnistas y en sus notas: se renuevan las más recientes (las demás, en su próxima regeneración).
+  const recientes = await db.select({ id: articles.id }).from(articles).where(and(eq(articles.authorId, String(id)), eq(articles.status, "publicado"))).orderBy(desc(articles.publishedAt)).limit(10);
+  await revalidarNotas(recientes.map((r) => r.id));
+  refrescar();
+  invalidarCache(TAG_CONTENIDO);
+  revalidatePath(`/autor/${firma.slug}`);
+  revalidatePath("/categoria/columnistas");
+  return { ok: true, message: url ? "Foto asignada." : "Foto quitada." };
 }
 
 /** Activa o inactiva una firma: inactiva, ya no sale al elegir autor de una nota (las notas que la llevan siguen firmadas con ella). */

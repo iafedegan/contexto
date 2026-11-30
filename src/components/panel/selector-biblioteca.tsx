@@ -6,7 +6,7 @@ import { BibliotecaExplorador } from "@/components/panel/biblioteca-explorador";
 import type { ActivoInfo } from "@/app/panel/(app)/biblioteca/actions";
 
 /** Ventana para elegir una imagen ya guardada en la biblioteca (solo ve las carpetas que le asignaron a la persona). */
-export function SelectorBiblioteca({ onElegir, onCerrar }: { onElegir: (a: ActivoInfo) => void; onCerrar: () => void }) {
+export function SelectorBiblioteca({ onElegir, onCerrar, ayuda = "Elige una imagen para esta nota. Aquí ves las carpetas que te asignaron." }: { onElegir: (a: ActivoInfo) => void; onCerrar: () => void; ayuda?: string }) {
   useEffect(() => {
     const cerrar = (e: KeyboardEvent) => { if (e.key === "Escape") onCerrar(); };
     window.addEventListener("keydown", cerrar);
@@ -18,7 +18,7 @@ export function SelectorBiblioteca({ onElegir, onCerrar }: { onElegir: (a: Activ
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
           <div>
             <h2 className="text-base font-semibold">Biblioteca de imágenes</h2>
-            <p className="text-xs text-[var(--fg-muted)]">Elige una imagen para esta nota. Aquí ves las carpetas que te asignaron.</p>
+            <p className="text-xs text-[var(--fg-muted)]">{ayuda}</p>
           </div>
           <button type="button" aria-label="Cerrar" onClick={onCerrar} className="grid size-9 place-items-center rounded-full hover:bg-[var(--surface-2)]"><X size={18} aria-hidden /></button>
         </div>

@@ -11,11 +11,11 @@ export const metadata = { title: "Comentaristas" };
 export default async function Comentaristas() {
   await requireRole("administrador");
   const filas = await db
-    .select({ id: authors.id, nombre: authors.name, bio: authors.bio, activo: authors.active, cuenta: users.email, cuentaActiva: users.active, notas: sql<number>`(select count(*)::int from ${articles} where ${articles.authorId} = ${authors.id})` })
+    .select({ id: authors.id, nombre: authors.name, bio: authors.bio, foto: authors.avatarUrl, activo: authors.active, cuenta: users.email, cuentaActiva: users.active, notas: sql<number>`(select count(*)::int from ${articles} where ${articles.authorId} = ${authors.id})` })
     .from(authors)
     .leftJoin(users, eq(authors.userId, users.id))
     .orderBy(asc(authors.name));
-  const datos: FilaComentarista[] = filas.map((f) => ({ id: f.id, nombre: f.nombre, bio: f.bio ?? "", notas: f.notas, cuenta: f.cuenta, cuentaActiva: f.cuentaActiva, activo: f.activo }));
+  const datos: FilaComentarista[] = filas.map((f) => ({ id: f.id, nombre: f.nombre, bio: f.bio ?? "", foto: f.foto, notas: f.notas, cuenta: f.cuenta, cuentaActiva: f.cuentaActiva, activo: f.activo }));
   return (
     <div className="flex flex-col gap-5 sm:gap-6">
       <header>
