@@ -78,7 +78,6 @@ export async function GET(req: Request) {
   if (obs || precios) {
     invalidarCache("indicadores");
     revalidatePath("/observatorio");
-    revalidatePath("/en/observatorio");
   }
   return NextResponse.json({ published: pasada.slugs, boletines, consejo, direcciones, restauradas, marketData, mantenimiento, newsletterGoogle });
 }

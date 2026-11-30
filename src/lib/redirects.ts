@@ -89,6 +89,13 @@ export const LEGACY_TAXONOMY: Record<string, string> = {
   "/ciencia-y-tecnologia": "/categoria/razas",
 };
 
+/** Dirección en español de una ruta de la antigua versión «/en»; null si no es de ella. */
+export function rutaSinIngles(pathname: string): string | null {
+  const m = /^\/en(?=\/|$)(.*)$/.exec(pathname);
+  // `//otro.com` sería una dirección de otro sitio: se dejan las barras iniciales en una sola.
+  return m ? `/${m[1].replace(/^\/+/, "")}` : null;
+}
+
 /**
  * Devuelve la ruta destino si `pathname` cae bajo una sección legada conocida.
  * Preserva el resto del path como segmento informativo (se pierde el subnivel,

@@ -182,7 +182,9 @@ export function ArticleDocument({
           <ReaderMode
             title={a.title}
             excerpt={a.excerpt}
-            body={sanitizeArticleHtml(incrustarEnlaces(a.body))}
+            // El cuerpo ya está en la página: el lector lo toma de ahí al abrirse (antes viajaba dos veces en los datos). Solo con gráficas
+            // se manda, porque la gráfica interactiva se reconstruye desde el HTML original.
+            body={a.body.includes("data-chart") || a.body.includes("[[GRAFICA") ? sanitizeArticleHtml(incrustarEnlaces(a.body)) : undefined}
             cover={a.coverImageUrl}
             coverAlt={a.coverImageAlt}
             kicker={a.categorySlug ? categoryLabel(locale, a.categorySlug, a.categoryName ?? "") : undefined}

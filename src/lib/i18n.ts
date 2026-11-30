@@ -540,13 +540,7 @@ export function categoryLabel(locale: Locale, slug: string | null, fallback: str
   return CATEGORY_EN[slug] ?? fallback;
 }
 
-/** Prefija la ruta con el idioma (el español vive en la raíz). */
-export function localePath(locale: Locale, path: string): string {
-  if (locale === DEFAULT_LOCALE) return path;
-  return path === "/" ? "/en" : `/en${path}`;
-}
-
-/** Quita el prefijo de idioma de una ruta (para el conmutador). */
-export function stripLocale(path: string): string {
-  return path === "/en" ? "/" : path.replace(/^\/en(?=\/|$)/, "") || "/";
+/** Ruta de una página. El portal solo tiene la versión en español (la antigua `/en` redirige, ver src/proxy.ts). */
+export function localePath(...[, path]: [Locale, string]): string {
+  return path;
 }

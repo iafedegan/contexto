@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { LEGACY_SYSTEM_REDIRECTS, resolveLegacyTaxonomy } from "@/lib/redirects";
+import { LEGACY_SYSTEM_REDIRECTS, resolveLegacyTaxonomy, rutaSinIngles } from "@/lib/redirects";
 import { isBlockedBot } from "@/lib/bots";
 import { anfitrionIndexable } from "@/lib/indexacion";
 import { siteUrl } from "@/lib/utils";
@@ -42,7 +42,7 @@ const RATE_WINDOW_MS = 60_000;
 // Máximo de peticiones por IP y minuto (por instancia, aproximado a propósito).
 const RATE_MAX = 120;
 // Recursos que el navegador pide junto a cada página y no son páginas: no cuentan para el ritmo por IP.
-const RECURSOS_PWA = /^\/(manifest\.webmanifest|icon|apple-icon|opengraph-image|twitter-image|og-imagen|offline)(\/|$)/;
+const RECURSOS_PWA = /^\/(manifest\.webmanifest|icon|apple-icon|opengraph-image|twitter-image|og-imagen|offline|tema)(\/|$)/;
 // Contadores de peticiones por IP; se vacían al crecer demasiado.
 const hits = new Map<string, { n: number; reset: number }>();
 
@@ -68,6 +68,11 @@ export async function proxy(req: NextRequest) {
   const conCabeceras = (res: NextResponse, ruta?: string) => applyHeaders(res, ruta, host);
   // Estado de la sesión del panel (inactividad), si la petición es del panel y trae sesión.
   let revision: Awaited<ReturnType<typeof revisarSesion>> | undefined;
+
+  // La versión «/en» se retiró (era la misma nota con la interfaz en inglés): 301 a la dirección en español. Solo «/en» y «/en/…»:
+  // «/en-vivo» y «/entrevistas» son otras rutas.
+  const sinIdioma = rutaSinIngles(pathname);
+  if (sinIdioma) return conCabeceras(NextResponse.redirect(new URL(sinIdioma + search, req.url), 301));
 
   // --- 0. Anti-scraping -------------------------------------------------
   // Los feeds RSS quedan fuera: los lectores RSS usan clientes genéricos.
@@ -167,7 +172,7 @@ export async function proxy(req: NextRequest) {
   // La portada no cambia según quien la mira (en producción no lee cookies): la red de Vercel la guarda un minuto y sirve la copia
   // mientras la renueva (hasta diez minutos), así la primera respuesta no espera al servidor ni a la base de datos. El navegador sigue
   // sin guardarla (`Cache-Control` intacto): solo cambia lo que hace la red. Con búsqueda en la dirección (?…) no se guarda.
-  if (req.method === "GET" && !search && (pathname === "/" || pathname === "/en")) {
+  if (req.method === "GET" && !search && pathname === "/") {
     res.headers.set("Vercel-CDN-Cache-Control", "max-age=60, stale-while-revalidate=600");
     // Con esta etiqueta el panel borra la copia al guardar (ver `invalidarCache`), sin esperar a que caduque.
     res.headers.set("Vercel-Cache-Tag", "portal");
