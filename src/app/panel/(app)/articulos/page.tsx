@@ -6,7 +6,7 @@ import { articles, articleViewsDaily, authors, categories } from "@/db/schema";
 import { Badge, Button } from "@/components/ui";
 import { auth, requirePermiso } from "@/lib/auth";
 import { contarSinLeer } from "@/lib/comentarios-notas";
-import { condicionMisNotas, condicionVisibles } from "@/lib/propiedad-notas";
+import { condicionMisNotas, condicionVisibles, idsBorrables } from "@/lib/propiedad-notas";
 import { DeleteArticleButton } from "@/components/panel/delete-article-button";
 import { UnpublishArticleButton } from "@/components/panel/unpublish-article-button";
 import { MarcasNota } from "@/components/panel/marcas-nota";
@@ -59,7 +59,9 @@ export default async function ArticlesList({ searchParams }: { searchParams: Sea
   const soloMias = !esAdmin;
   const visibles = session?.user ? await condicionVisibles({ id: session.user.id, role: session.user.role }) : undefined;
   const alcance = session?.user ? await condicionMisNotas({ id: session.user.id, role: session.user.role }) : undefined;
+  // Marcas «Última hora» / «En vivo» y «Despublicar»: editor y administrador. Borrar: cualquiera, pero solo sus propias notas (ver `idsBorrables`).
   const canDelete = session?.user?.role === "editor" || session?.user?.role === "administrador";
+  const verEliminar = !!session?.user && session.user.role !== "disenador";
   const sp = await searchParams;
   // Vista de tablero: en qué etapa está cada nota (redactor, diseñador, editor…). Comparte con la lista el encabezado, las cifras y los filtros.
   const esTablero = param(sp, "vista") === "tablero";
@@ -174,6 +176,7 @@ export default async function ArticlesList({ searchParams }: { searchParams: Sea
     ? null
     : new Set((await db.select({ id: articles.id }).from(articles).where(and(inArray(articles.id, rows.map((r) => r.id)), alcance))).map((r) => r.id));
   const puedeEditar = (id: string) => esAdmin || (propias?.has(id) ?? false);
+  const borrables = session?.user ? await idsBorrables({ id: session.user.id, role: session.user.role }, rows.map((r) => ({ id: r.id, status: r.status }))) : new Set<string>();
   const enlaceNota = (id: string) => (puedeEditar(id) ? `/panel/articulos/${id}?modo=manual` : `/vista-previa/${id}`);
   // Comentarios de la revisión sin leer, por nota: el aviso junto al estado.
   const sinLeer = session?.user ? await contarSinLeer(session.user.id, rows.map((r) => r.id)).catch(() => new Map<string, number>()) : new Map<string, number>();
@@ -333,7 +336,7 @@ export default async function ArticlesList({ searchParams }: { searchParams: Sea
                     </a>
                   )}
                   {canDelete && puedeEditar(r.id) && <MarcasNota id={r.id} breaking={r.isBreaking} live={r.isLive} />}
-                  {canDelete && puedeEditar(r.id) && <DeleteArticleButton id={r.id} title={r.title} published={r.status === "publicado"} />}
+                  {borrables.has(r.id) && <DeleteArticleButton id={r.id} title={r.title} published={r.status === "publicado"} />}
                 </div>
               </div>
             </li>
@@ -358,7 +361,7 @@ export default async function ArticlesList({ searchParams }: { searchParams: Sea
               <Th className="text-right">Lecturas</Th>
               <Th className="hidden xl:table-cell">Últimos {SPARK_DAYS} días</Th>
               <Th className="hidden 2xl:table-cell">Actualizado</Th>
-              {canDelete && <Th className="text-right">Eliminar</Th>}
+              {verEliminar && <Th className="text-right">Eliminar</Th>}
             </tr>
           </thead>
           <tbody>
@@ -440,9 +443,9 @@ export default async function ArticlesList({ searchParams }: { searchParams: Sea
                     )}
                   </Td>
                   <Td className="hidden whitespace-nowrap text-[var(--fg-muted)] 2xl:table-cell">{formatDate(r.updatedAt)}</Td>
-                  {canDelete && (
+                  {verEliminar && (
                     <Td className="text-right">
-                      {puedeEditar(r.id) && <DeleteArticleButton id={r.id} title={r.title} published={r.status === "publicado"} />}
+                      {borrables.has(r.id) && <DeleteArticleButton id={r.id} title={r.title} published={r.status === "publicado"} />}
                     </Td>
                   )}
                 </tr>
@@ -450,7 +453,7 @@ export default async function ArticlesList({ searchParams }: { searchParams: Sea
             })}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={canDelete ? 7 : 6} className="px-5 py-10 text-center text-[var(--fg-muted)]">
+                <td colSpan={verEliminar ? 7 : 6} className="px-5 py-10 text-center text-[var(--fg-muted)]">
                   {where.length ? "Ningún artículo coincide con los filtros." : "Sin artículos. Crea el primero."}
                 </td>
               </tr>

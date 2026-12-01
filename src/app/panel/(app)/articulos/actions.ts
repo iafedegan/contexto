@@ -16,7 +16,7 @@ import { archivarCore, asegurarRutaDeColumna, cambiarDireccionCore, cancelarProg
 import { tienePermiso } from "@/lib/permisos-server";
 import { avisarSiUltimaHora } from "@/lib/push";
 import { invalidarCache, TAG_CONTENIDO } from "@/lib/data-cache";
-import { esAutoraDeNota, esNotaPropia, exigirNotaPropia } from "@/lib/propiedad-notas";
+import { esAutoraDeNota, esNotaPropia, exigirNotaPropia, puedeBorrarNota } from "@/lib/propiedad-notas";
 import { registrarActividad } from "@/lib/actividad-notas";
 import { palabrasCambiadas } from "@/lib/actividad-reglas";
 import { limpiarEnvio } from "@/lib/notas-asignadas-reglas";
@@ -370,10 +370,11 @@ export async function setArticleFlag(articleId: string, flag: "isBreaking" | "is
  * sin perderlo es «archivar» (unpublishArticle).
  */
 export async function deleteArticle(articleId: string): Promise<{ ok: boolean; message: string }> {
-  const user = await requirePublicador();
-  if (!(await esNotaPropiaSegura(user, articleId))) return { ok: false, message: "Solo puedes borrar tus propias notas." };
+  const user = await requirePermiso("articulos");
   const [a] = await db.select({ id: articles.id }).from(articles).where(eq(articles.id, articleId)).limit(1);
   if (!a) return { ok: false, message: "Ese artículo ya no existe." };
+  // Un administrador borra cualquiera; los demás, las que escribieron (una publicada, solo quien puede publicar).
+  if (!(await puedeBorrarNota(user, articleId))) return { ok: false, message: "Solo puedes borrar las notas que escribiste (y una ya publicada, solo un editor)." };
 
   // Las rutas se invalidan ANTES: después ya no hay fila de la que leer slug, sección y autor.
   await revalidarNota(articleId);

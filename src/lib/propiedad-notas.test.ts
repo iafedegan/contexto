@@ -9,12 +9,17 @@ import { readFileSync } from "node:fs";
 const actions = readFileSync("src/app/panel/(app)/articulos/actions.ts", "utf8");
 
 test("toda acción sobre una nota comprueba que sea de la persona", () => {
-  for (const nombre of ["submitForReview", "publishArticle", "scheduleArticle", "unpublishArticle", "setArticleFlag", "deleteArticle"]) {
+  for (const nombre of ["submitForReview", "publishArticle", "scheduleArticle", "unpublishArticle", "setArticleFlag"]) {
     const i = actions.indexOf(`export async function ${nombre}(`);
     assert.ok(i >= 0, `no existe ${nombre}`);
     const cuerpo = actions.slice(i, actions.indexOf("\n}\n", i));
     assert.match(cuerpo, /esNotaPropia|exigirNotaPropia/, `${nombre} no comprueba que la nota sea de la persona`);
   }
+});
+
+test("borrar solo lo hace quien escribió la nota (o un administrador)", () => {
+  const i = actions.indexOf("export async function deleteArticle(");
+  assert.match(actions.slice(i, actions.indexOf("\n}\n", i)), /puedeBorrarNota\(user, articleId\)/);
 });
 
 test("guardar y autoguardar una nota existente también lo comprueban", () => {
