@@ -5,16 +5,16 @@ import { nfCO as nf } from "@/lib/format";
  * Gráfica de área suavizada (SVG puro, sin JS): línea, relleno degradado, rejilla y etiquetas de día. En teléfono se dibuja una versión más
  * angosta (el mismo SVG de 640 px se encogía a la mitad y dejaba las cifras en 5 px): textos a tamaño real y el día en dos líneas.
  */
-export function AreaChart({ labels, values, className }: { labels: string[]; values: number[]; className?: string }) {
+export function AreaChart({ labels, values, className, sel, onPick }: { labels: string[]; values: number[]; className?: string; sel?: number | null; onPick?: (i: number) => void }) {
   return (
     <>
-      <AreaSvg id="dash-area" W={640} H={220} padL={34} padR={26} labels={labels} values={values} className={cn("hidden sm:block", className)} />
-      <AreaSvg id="dash-area-m" W={340} H={230} padL={30} padR={16} compact labels={labels} values={values} className={cn("sm:hidden", className)} />
+      <AreaSvg id="dash-area" W={640} H={220} padL={34} padR={26} labels={labels} values={values} sel={sel} onPick={onPick} className={cn("hidden sm:block", className)} />
+      <AreaSvg id="dash-area-m" W={340} H={230} padL={30} padR={16} compact labels={labels} values={values} sel={sel} onPick={onPick} className={cn("sm:hidden", className)} />
     </>
   );
 }
 
-function AreaSvg({ id, W, H, padL: padMin, padR, compact, labels, values, className }: { id: string; W: number; H: number; padL: number; padR: number; compact?: boolean; labels: string[]; values: number[]; className?: string }) {
+function AreaSvg({ id, W, H, padL: padMin, padR, compact, labels, values, className, sel, onPick }: { id: string; W: number; H: number; padL: number; padR: number; compact?: boolean; labels: string[]; values: number[]; className?: string; sel?: number | null; onPick?: (i: number) => void }) {
   const padB = compact ? 40 : 28;
   const padT = 30;
   const max = Math.max(4, ...values);
@@ -75,6 +75,39 @@ function AreaSvg({ id, W, H, padL: padMin, padR, compact, labels, values, classN
         </g>
       ))}
       {last && <circle cx={last[0]} cy={last[1]} r="11" fill="var(--accent)" opacity="0.15" />}
+      {/* Punto elegido (gráfica interactiva): línea vertical y círculo resaltado. */}
+      {sel != null && pts[sel] && (
+        <g pointerEvents="none">
+          <line x1={pts[sel][0]} x2={pts[sel][0]} y1={padT - 6} y2={base} stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="2 3" />
+          <circle cx={pts[sel][0]} cy={pts[sel][1]} r="7" fill="var(--accent)" stroke="var(--bg)" strokeWidth="2.5" />
+        </g>
+      )}
+      {/* Zonas tocables: una franja por punto, a lo alto de la gráfica, así se acierta con el dedo aunque los puntos estén juntos. */}
+      {onPick &&
+        pts.map((p, i) => {
+          const ancho = values.length === 1 ? innerW : innerW / (values.length - 1);
+          return (
+            <rect
+              key={`z${i}`}
+              x={p[0] - ancho / 2}
+              y={padT - 10}
+              width={ancho}
+              height={innerH + 10}
+              fill="transparent"
+              role="button"
+              tabIndex={0}
+              aria-label={`${labels[i]}: ${nf.format(values[i])} lecturas. Ver detalle`}
+              aria-pressed={sel === i}
+              className="cursor-pointer outline-none focus-visible:fill-[var(--accent)]/10"
+              onClick={() => onPick(i)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(i); }
+                if (e.key === "ArrowRight" && i < values.length - 1) { e.preventDefault(); onPick(i + 1); }
+                if (e.key === "ArrowLeft" && i > 0) { e.preventDefault(); onPick(i - 1); }
+              }}
+            />
+          );
+        })}
       {labels.map((l, i) => {
         if (i % cadaEtiqueta !== 0 && i !== labels.length - 1) return null;
         if (i !== labels.length - 1 && labels.length - 1 - i < cadaEtiqueta * 0.6 && cadaEtiqueta > 1) return null;

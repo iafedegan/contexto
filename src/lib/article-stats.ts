@@ -142,6 +142,46 @@ export async function siteSeriesFiltrada(f: { desde: string; hasta: string; agru
   return { periodos, views };
 }
 
+/**
+ * Detalle de un punto de la tendencia (un día, una semana o un mes): las notas más leídas en ese periodo, cuántas notas distintas
+ * se leyeron y cuántas se publicaron. Respeta el filtro de sección. `hasta` es inclusive.
+ */
+export async function detallePeriodo(f: { desde: string; hasta: string; categoriaId?: string | null }) {
+  const seccion = f.categoriaId ? sql`and (c.id = ${f.categoriaId} or c.parent_id = ${f.categoriaId})` : sql``;
+  const [notas, resumen, publicadas] = await Promise.all([
+    hasDailyViews().then(async (hay) =>
+      hay
+        ? rowsOf<{ id: string; title: string; lecturas: number }>(
+            await db.execute(sql`
+              select a.id, a.title, sum(v.views)::int as lecturas
+              from ${articleViewsDaily} v join articles a on a.id = v.article_id left join categories c on c.id = a.category_id
+              where v.day between ${f.desde}::date and ${f.hasta}::date ${seccion}
+              group by a.id, a.title order by lecturas desc limit 5`),
+          )
+        : [],
+    ),
+    hasDailyViews().then(async (hay) =>
+      hay
+        ? rowsOf<{ notas: number }>(
+            await db.execute(sql`
+              select count(distinct v.article_id)::int as notas
+              from ${articleViewsDaily} v join articles a on a.id = v.article_id left join categories c on c.id = a.category_id
+              where v.day between ${f.desde}::date and ${f.hasta}::date and v.views > 0 ${seccion}`),
+          )[0]
+        : { notas: 0 },
+    ),
+    db.execute(sql`
+      select count(*)::int as n from articles a left join categories c on c.id = a.category_id
+      where a.status = 'publicado'
+        and (a.published_at at time zone 'America/Bogota')::date between ${f.desde}::date and ${f.hasta}::date ${seccion}`),
+  ]);
+  return {
+    notas: notas.map((n) => ({ ...n, lecturas: Number(n.lecturas) })),
+    notasLeidas: Number(resumen?.notas ?? 0),
+    publicadas: Number(rowsOf<{ n: number }>(publicadas)[0]?.n ?? 0),
+  };
+}
+
 /** Totales del sitio: lecturas de los últimos 7 días y de los 7 anteriores. */
 export async function siteWeekTotals(): Promise<{ last7: number; prev7: number } | null> {
   if (!(await hasDailyViews())) return null;

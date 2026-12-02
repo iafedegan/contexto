@@ -22,7 +22,8 @@ import { db } from "@/db";
 import { articles, assistantQueries, categories } from "@/db/schema";
 import { Card } from "@/components/ui";
 import { pctChange, primerDiaLecturas, siteDailySeries, siteSeriesFiltrada, siteWeekTotals, type Agrupacion } from "@/lib/article-stats";
-import { AreaChart, Donut } from "@/components/panel/dash-charts";
+import { Donut } from "@/components/panel/dash-charts";
+import { TendenciaInteractiva } from "@/components/panel/tendencia-interactiva";
 import { nfCO as nf } from "@/lib/format";
 import { cachear, TAG_CONTENIDO } from "@/lib/data-cache";
 
@@ -216,7 +217,7 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
             ))}
           </dl>
           <div className="mt-4">
-            <AreaChart labels={labels} values={trend.views} />
+            <TendenciaInteractiva labels={labels} values={trend.views} periodos={trend.periodos} agrupar={filtro.agrupar} desde={filtro.desde} hasta={filtro.hasta} seccion={filtro.seccion} key={`${filtro.desde}-${filtro.hasta}-${filtro.agrupar}-${filtro.seccion ?? ""}`} />
           </div>
         </Card>
 
