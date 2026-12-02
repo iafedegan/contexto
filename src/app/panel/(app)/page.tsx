@@ -19,9 +19,9 @@ import { auth } from "@/lib/auth";
 import { tienePermiso } from "@/lib/permisos-server";
 import { TabsResumen } from "@/components/panel/tabs-resumen";
 import { db } from "@/db";
-import { articles, assistantQueries } from "@/db/schema";
+import { articles, assistantQueries, categories } from "@/db/schema";
 import { Card } from "@/components/ui";
-import { pctChange, siteDailySeries, siteWeekTotals } from "@/lib/article-stats";
+import { pctChange, primerDiaLecturas, siteDailySeries, siteSeriesFiltrada, siteWeekTotals, type Agrupacion } from "@/lib/article-stats";
 import { AreaChart, Donut } from "@/components/panel/dash-charts";
 import { nfCO as nf } from "@/lib/format";
 import { cachear, TAG_CONTENIDO } from "@/lib/data-cache";
@@ -48,14 +48,43 @@ const masLeidasDelMes = cachear(
 );
 
 // Resumen del panel: notas por estado, borradores pendientes, consultas del asistente, tendencia de lecturas, suscriptores y notas más leídas.
-export default async function PanelHome() {
-  const [session, byStatus, queries7d, week, trend, top] = await Promise.all([
+// Rangos rápidos del filtro de la tendencia (días hacia atrás); «todo» va desde la primera lectura registrada.
+const RANGOS: [string, string][] = [["7", "7 días"], ["30", "30 días"], ["90", "90 días"], ["365", "1 año"], ["todo", "Desde el comienzo"]];
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const hoyCO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const restarDias = (iso: string, n: number) => new Date(new Date(`${iso}T00:00:00Z`).getTime() - n * 86_400_000).toISOString().slice(0, 10);
+
+type Filtro = { rango?: string; desde?: string; hasta?: string; agrupar?: string; seccion?: string };
+
+/** Lee el filtro de la URL: rango rápido o fechas propias, agrupación (por defecto la que deja unos 60 puntos) y sección. */
+async function leerFiltro(q: Filtro) {
+  const hoy = hoyCO();
+  const rango = RANGOS.some(([v]) => v === q.rango) ? q.rango! : "7";
+  let hasta = q.hasta && ISO.test(q.hasta) && q.hasta <= hoy ? q.hasta : hoy;
+  let desde: string;
+  if (q.desde && ISO.test(q.desde)) desde = q.desde;
+  else if (rango === "todo") desde = (await primerDiaLecturas()) ?? restarDias(hoy, 6);
+  else desde = restarDias(hasta, Number(rango) - 1);
+  if (desde > hasta) [desde, hasta] = [hasta, desde];
+  const dias = Math.round((Date.parse(hasta) - Date.parse(desde)) / 86_400_000) + 1;
+  const agrupar: Agrupacion = q.agrupar === "dia" || q.agrupar === "semana" || q.agrupar === "mes" ? q.agrupar : dias <= 92 ? "dia" : dias <= 540 ? "semana" : "mes";
+  const seccion = q.seccion && /^[0-9a-f-]{36}$/.test(q.seccion) ? q.seccion : null;
+  const propio = Boolean(q.desde || q.hasta);
+  return { rango: propio ? "" : rango, desde, hasta, dias, agrupar, seccion };
+}
+
+export default async function PanelHome({ searchParams }: { searchParams: Promise<Filtro> }) {
+  const filtro = await leerFiltro(await searchParams);
+  const [session, byStatus, queries7d, week, trend, top, secciones, semana] = await Promise.all([
     auth(),
     notasPorEstado(),
     db.select({ n: sql<number>`count(*)::int` }).from(assistantQueries).where(sql`${assistantQueries.createdAt} > now() - interval '7 days'`),
     siteWeekTotals(),
-    siteDailySeries(7),
+    siteSeriesFiltrada({ desde: filtro.desde, hasta: filtro.hasta, agrupar: filtro.agrupar, categoriaId: filtro.seccion }),
     masLeidasDelMes(),
+    db.select({ id: categories.id, name: categories.name }).from(categories).where(sql`${categories.parentId} is null`).orderBy(categories.name),
+    // La tarjeta «Lecturas · 7 días» siempre muestra la última semana, sin importar el filtro de la tendencia.
+    siteDailySeries(7),
   ]);
 
   // Un rol sin «Resumen» entra por la primera pantalla que sí tiene.
@@ -74,12 +103,24 @@ export default async function PanelHome() {
     { label: "Borradores", value: st["borrador"] ?? 0, color: "var(--fg-muted)", icon: <FileEdit size={16} /> },
   ];
   const total = parts.reduce((s, p) => s + p.value, 0);
-  // Etiqueta de cada día: «lun 05».
-  const diaCorto = new Intl.DateTimeFormat("es-CO", { weekday: "short", timeZone: "UTC" });
-  const labels = trend.days.map((d) => `${diaCorto.format(new Date(`${d}T12:00:00Z`)).replace(".", "")} ${d.slice(-2)}`);
+  // Etiqueta de cada punto: «lun 05» (una semana), «5 nov» (más días), «sem. 3 nov» o «nov 2025».
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("es-CO", { ...o, timeZone: "UTC" });
+  const etiqueta = (d: string) => {
+    const f = new Date(`${d}T12:00:00Z`);
+    if (filtro.agrupar === "mes") return fmt({ month: "short", year: "numeric" }).format(f).replace(".", "").replace(" de ", " ");
+    // «3 de jun.» → «3 jun»; con más de un año se añade el año corto: «3 jun 26».
+    const corta = fmt({ day: "numeric", month: "short" }).format(f).replace(".", "").replace(" de ", " ") + (filtro.dias > 365 ? ` ${d.slice(2, 4)}` : "");
+    if (filtro.agrupar === "semana") return `sem. ${corta}`;
+    if (filtro.dias <= 7) return `${fmt({ weekday: "short" }).format(f).replace(".", "")} ${d.slice(-2)}`;
+    return corta;
+  };
+  const labels = trend.periodos.map(etiqueta);
+  const fechaLarga = (d: string) => fmt({ day: "numeric", month: "short", year: "numeric" }).format(new Date(`${d}T12:00:00Z`)).replace(".", "");
+  const nombrePeriodo = filtro.agrupar === "mes" ? "Promedio mensual" : filtro.agrupar === "semana" ? "Promedio semanal" : "Promedio diario";
+  const mejorNombre = filtro.agrupar === "mes" ? "Mejor mes" : filtro.agrupar === "semana" ? "Mejor semana" : "Mejor día";
   const maxViews = Math.max(1, ...top.map((a) => a.views));
-  const totalViews7 = trend.views.reduce((s, v) => s + v, 0);
-  const promedio = trend.views.length ? Math.round(totalViews7 / trend.views.length) : 0;
+  const totalViews = trend.views.reduce((s, v) => s + v, 0);
+  const promedio = trend.views.length ? Math.round(totalViews / trend.views.length) : 0;
   const mejorDia = trend.views.indexOf(Math.max(...trend.views));
   // Saludo según la hora de Colombia.
   const hora = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: "America/Bogota" }).format(new Date())) % 24;
@@ -144,7 +185,7 @@ export default async function PanelHome() {
                 {Math.abs(change)}% vs. semana previa
               </p>
             ) : <span />}
-            <Spark values={trend.views} />
+            <Spark values={semana.views} />
           </div>
         </div>
         {parts.slice(0, 3).map((p) => (
@@ -157,15 +198,16 @@ export default async function PanelHome() {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <p className="lx-kicker text-[var(--fg-muted)]">Tendencia</p>
-              <h2 className="lx-display mt-1 text-xl font-semibold">Lecturas por día</h2>
+              <h2 className="lx-display mt-1 text-xl font-semibold">Lecturas por {filtro.agrupar === "mes" ? "mes" : filtro.agrupar === "semana" ? "semana" : "día"}</h2>
             </div>
-            <span className="text-xs text-[var(--fg-muted)]">Últimos 7 días</span>
+            <span className="text-xs text-[var(--fg-muted)]">{fechaLarga(filtro.desde)} — {fechaLarga(filtro.hasta)}</span>
           </div>
+          <FiltroTendencia filtro={filtro} secciones={secciones} />
           <dl className="mt-3 flex flex-wrap gap-2 text-xs">
             {[
-              ["Total", nf.format(totalViews7)],
-              ["Promedio diario", nf.format(promedio)],
-              ["Mejor día", totalViews7 > 0 && mejorDia >= 0 ? `${labels[mejorDia]} · ${nf.format(trend.views[mejorDia])}` : "—"],
+              ["Total", nf.format(totalViews)],
+              [nombrePeriodo, nf.format(promedio)],
+              [mejorNombre, totalViews > 0 && mejorDia >= 0 ? `${labels[mejorDia]} · ${nf.format(trend.views[mejorDia])}` : "—"],
             ].map(([k, v]) => (
               <div key={k} className="rounded-full bg-[var(--surface-2)] px-3 py-1.5">
                 <dt className="inline text-[var(--fg-muted)]">{k}: </dt>
@@ -301,5 +343,51 @@ function Highlight({
         </span>
       </Link>
     </Card>
+  );
+}
+
+/**
+ * Filtro de la tendencia: un formulario GET (sin JavaScript) que deja el filtro en la URL, así se puede compartir o volver a él.
+ * Rangos rápidos como enlaces; las opciones avanzadas (fechas propias, agrupación y sección) en un desplegable.
+ */
+function FiltroTendencia({ filtro, secciones }: { filtro: { rango: string; desde: string; hasta: string; agrupar: Agrupacion; seccion: string | null }; secciones: { id: string; name: string }[] }) {
+  const extra = (rango: string) => {
+    const p = new URLSearchParams({ rango });
+    if (filtro.seccion) p.set("seccion", filtro.seccion);
+    return `/panel?${p}`;
+  };
+  const avanzado = Boolean(filtro.seccion || !filtro.rango);
+  const campo = "rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm";
+  return (
+    <div className="mt-3 flex flex-col gap-2">
+      <nav aria-label="Rango de la tendencia" className="flex flex-wrap gap-1.5">
+        {RANGOS.map(([v, t]) => (
+          <Link key={v} href={extra(v)} scroll={false} aria-current={filtro.rango === v ? "true" : undefined}
+            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${filtro.rango === v ? "border-[var(--accent)] bg-[var(--accent)] !text-white" : "border-[var(--border)] hover:border-[var(--accent)]"}`}>
+            {t}
+          </Link>
+        ))}
+      </nav>
+      <details open={avanzado} className="text-sm">
+        <summary className="cursor-pointer text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]">Filtro avanzado</summary>
+        <form method="get" action="/panel" className="mt-2 flex flex-wrap items-end gap-2">
+          <label className="flex flex-col gap-1 text-xs text-[var(--fg-muted)]">Desde<input type="date" name="desde" defaultValue={filtro.desde} className={campo} /></label>
+          <label className="flex flex-col gap-1 text-xs text-[var(--fg-muted)]">Hasta<input type="date" name="hasta" defaultValue={filtro.hasta} className={campo} /></label>
+          <label className="flex flex-col gap-1 text-xs text-[var(--fg-muted)]">Agrupar por
+            <select name="agrupar" defaultValue={filtro.agrupar} className={campo}>
+              <option value="dia">Día</option><option value="semana">Semana</option><option value="mes">Mes</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-[var(--fg-muted)]">Sección
+            <select name="seccion" defaultValue={filtro.seccion ?? ""} className={campo}>
+              <option value="">Todas</option>
+              {secciones.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+          <button type="submit" className="rounded-[var(--radius)] bg-[var(--accent)] px-3.5 py-1.5 text-sm font-semibold text-white">Aplicar</button>
+          <Link href="/panel" className="px-2 py-1.5 text-xs text-[var(--fg-muted)] underline">Quitar filtro</Link>
+        </form>
+      </details>
+    </div>
   );
 }

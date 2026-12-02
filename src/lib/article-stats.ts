@@ -103,6 +103,45 @@ export async function siteDailySeries(days: number): Promise<{ days: string[]; v
   return { days: range, views };
 }
 
+export type Agrupacion = "dia" | "semana" | "mes";
+
+/** Primer día con lecturas registradas (para el rango «Desde el comienzo»); null si aún no hay ninguna. */
+export async function primerDiaLecturas(): Promise<string | null> {
+  if (!(await hasDailyViews())) return null;
+  const [r] = await db.select({ d: sql<string | null>`min(${articleViewsDaily.day})::text` }).from(articleViewsDaily);
+  return r?.d ? String(r.d).slice(0, 10) : null;
+}
+
+/**
+ * Lecturas del sitio entre dos fechas (inclusive), agrupadas por día, semana (lunes) o mes, y opcionalmente solo de una sección
+ * (incluye sus subsecciones). Rellena con ceros los periodos sin lecturas para que la línea no salte.
+ */
+export async function siteSeriesFiltrada(f: { desde: string; hasta: string; agrupar: Agrupacion; categoriaId?: string | null }): Promise<{ periodos: string[]; views: number[] }> {
+  const unidad = f.agrupar === "mes" ? "month" : f.agrupar === "semana" ? "week" : "day";
+  const paso = f.agrupar === "mes" ? "1 month" : f.agrupar === "semana" ? "1 week" : "1 day";
+  const periodos = rowsOf<{ p: string }>(
+    await db.execute(sql`select to_char(g, 'YYYY-MM-DD') as p from generate_series(date_trunc(${unidad}, ${f.desde}::date), ${f.hasta}::date, ${paso}::interval) g`),
+  ).map((r) => r.p);
+  const views = new Array(periodos.length).fill(0);
+  if (!periodos.length || !(await hasDailyViews())) return { periodos, views };
+  const seccion = f.categoriaId
+    ? sql`and ${articleViewsDaily.articleId} in (select a.id from articles a join categories c on c.id = a.category_id where c.id = ${f.categoriaId} or c.parent_id = ${f.categoriaId})`
+    : sql``;
+  const filas = rowsOf<{ p: string; n: number }>(
+    await db.execute(sql`
+      select to_char(date_trunc(${unidad}, ${articleViewsDaily.day}::timestamp), 'YYYY-MM-DD') as p, sum(${articleViewsDaily.views})::int as n
+      from ${articleViewsDaily}
+      where ${articleViewsDaily.day} between ${f.desde}::date and ${f.hasta}::date ${seccion}
+      group by 1`),
+  );
+  const index = new Map(periodos.map((p, i) => [p, i]));
+  for (const r of filas) {
+    const i = index.get(r.p);
+    if (i !== undefined) views[i] = Number(r.n);
+  }
+  return { periodos, views };
+}
+
 /** Totales del sitio: lecturas de los últimos 7 días y de los 7 anteriores. */
 export async function siteWeekTotals(): Promise<{ last7: number; prev7: number } | null> {
   if (!(await hasDailyViews())) return null;

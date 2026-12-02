@@ -14,11 +14,16 @@ export function AreaChart({ labels, values, className }: { labels: string[]; val
   );
 }
 
-function AreaSvg({ id, W, H, padL, padR, compact, labels, values, className }: { id: string; W: number; H: number; padL: number; padR: number; compact?: boolean; labels: string[]; values: number[]; className?: string }) {
+function AreaSvg({ id, W, H, padL: padMin, padR, compact, labels, values, className }: { id: string; W: number; H: number; padL: number; padR: number; compact?: boolean; labels: string[]; values: number[]; className?: string }) {
   const padB = compact ? 40 : 28;
   const padT = 30;
   const max = Math.max(4, ...values);
   const top = Math.ceil(max / 4) * 4;
+  // El margen izquierdo crece con la cifra más larga del eje (≈6,5 px por carácter a 11 px): «12.048» no se corta en «2.048».
+  const padL = Math.max(padMin, nf.format(top).length * 6.5 + 10);
+  // Con muchos puntos se dibujan solo unas 8 etiquetas (o 5 en el teléfono) y se ocultan los círculos intermedios.
+  const cadaEtiqueta = Math.max(1, Math.ceil(labels.length / (compact ? 4 : 7)));
+  const muchos = values.length > 31;
   const innerW = W - padL - padR;
   const innerH = H - padB - padT;
   // Posición horizontal del punto i.
@@ -62,7 +67,7 @@ function AreaSvg({ id, W, H, padL, padR, compact, labels, values, className }: {
       {pts.map((p, i) => (
         <g key={i}>
           <title>{`${labels[i]}: ${nf.format(values[i])} lecturas`}</title>
-          <circle cx={p[0]} cy={p[1]} r={i === pts.length - 1 ? 5 : 3.5} fill="var(--bg)" stroke="var(--accent)" strokeWidth="2.5" />
+          <circle cx={p[0]} cy={p[1]} r={i === pts.length - 1 ? 5 : muchos ? (i === maxIdx ? 3.5 : 0) : 3.5} fill="var(--bg)" stroke="var(--accent)" strokeWidth="2.5" />
           {/* Valor sobre cada punto (pocos días): se lee sin buscar el eje. */}
           {values.length <= 14 && (
             <text x={p[0]} y={p[1] - 12} textAnchor="middle" fontSize={compact ? 11 : 12} fontWeight={i === maxIdx ? 700 : 500} fill={i === maxIdx ? "var(--accent)" : "var(--fg)"}>{nf.format(values[i])}</text>
@@ -71,6 +76,9 @@ function AreaSvg({ id, W, H, padL, padR, compact, labels, values, className }: {
       ))}
       {last && <circle cx={last[0]} cy={last[1]} r="11" fill="var(--accent)" opacity="0.15" />}
       {labels.map((l, i) => {
+        if (i % cadaEtiqueta !== 0 && i !== labels.length - 1) return null;
+        if (i !== labels.length - 1 && labels.length - 1 - i < cadaEtiqueta * 0.6 && cadaEtiqueta > 1) return null;
+        if (compact && cadaEtiqueta > 1) return <text key={i} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === labels.length - 1 ? "end" : "middle"} fontSize="10" fill="var(--fg-muted)">{l}</text>;
         if (compact) {
           // «lun 12» → «lun» sobre «12».
           const [dia, num] = l.split(" ");
@@ -81,7 +89,7 @@ function AreaSvg({ id, W, H, padL, padR, compact, labels, values, className }: {
             </text>
           );
         }
-        return <text key={i} x={x(i)} y={H - 8} textAnchor={i === labels.length - 1 && l.length > 3 ? "end" : "middle"} fontSize="11" fill="var(--fg-muted)">{l}</text>;
+        return <text key={i} x={x(i)} y={H - 8} textAnchor={i === labels.length - 1 && l.length > 3 ? "end" : i === 0 && cadaEtiqueta > 1 ? "start" : "middle"} fontSize="11" fill="var(--fg-muted)">{l}</text>;
       })}
     </svg>
   );
