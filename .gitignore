@@ -56,3 +56,7 @@ public/subidas/
 
 # caché y respaldos de la migración del sitio anterior (pueden pesar cientos de MB y llevar texto de notas)
 .migracion-cache/
+
+# Paquete documental en PDF (se regenera con scripts/docs-pdf.mjs y se entrega por fuera)
+/docs/entrega-documentacion-pdf/
+/docs/entrega-documentacion-pdf.zip
