@@ -219,9 +219,12 @@ export default async function ArticlesList({ searchParams }: { searchParams: Sea
           <p className="lx-kicker text-[var(--accent)]">Contenido</p>
           <h1 className="lx-display text-2xl font-semibold tracking-tight">Artículos</h1>
         </div>
-        <Link href="/panel/articulos/nuevo">
-          <Button>Nuevo artículo</Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          {esAdmin && <Link href="/panel/articulos/borradas" className="lx-link text-sm">Notas borradas</Link>}
+          <Link href="/panel/articulos/nuevo">
+            <Button>Nuevo artículo</Button>
+          </Link>
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Stat label="Artículos" value={nf.format(summary.total)}>

@@ -1157,6 +1157,31 @@ export const articleActivity = pgTable(
   ],
 );
 
+/**
+ * Bitácora de notas BORRADAS: quién borró qué y cuándo. Guarda un resumen de la nota (título, dirección, sección, firma, estado, lecturas) y
+ * no apunta a ella con clave foránea: la nota ya no existe. El nombre y el rol de quien borró se copian, para que la bitácora sobreviva
+ * a la cuenta (`deleted_by` pasa a null si se elimina). Solo la ve un administrador.
+ */
+export const articleDeletions = pgTable(
+  "article_deletions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    articleId: uuid("article_id").notNull(),
+    title: text("title").notNull(),
+    slug: text("slug").notNull(),
+    categoria: text("categoria"),
+    firma: text("firma"),
+    status: text("status").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    views: integer("views").notNull().default(0),
+    deletedBy: uuid("deleted_by").references(() => users.id, { onDelete: "set null" }),
+    deletedByName: text("deleted_by_name").notNull(),
+    deletedByRole: text("deleted_by_role").notNull(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("article_deletions_at_idx").on(t.deletedAt.desc()), index("article_deletions_by_idx").on(t.deletedBy)],
+);
+
 /** Un archivo de la biblioteca: su carpeta, su nombre y la dirección pública en el bucket. */
 export const mediaAssets = pgTable(
   "media_assets",

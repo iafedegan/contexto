@@ -7,7 +7,7 @@ import { sanitizeArticleHtml } from "@/lib/sanitize";
 import { redirect } from "next/navigation";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { articles, categories } from "@/db/schema";
+import { articleDeletions, articles, authors, categories } from "@/db/schema";
 import { canPublish, requirePermiso } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
 import { slugLibre } from "@/lib/slug-libre";
@@ -378,6 +378,22 @@ export async function deleteArticle(articleId: string): Promise<{ ok: boolean; m
 
   // Las rutas se invalidan ANTES: después ya no hay fila de la que leer slug, sección y autor.
   await revalidarNota(articleId);
+  // Quién borró qué: se anota ANTES de borrar, con un resumen de la nota (ya no existirá). Si la bitácora fallara (p. ej. la migración aún
+  // no se aplicó), el borrado sigue y el motivo queda en los registros del servidor.
+  try {
+    const [n] = await db
+      .select({ title: articles.title, slug: articles.slug, status: articles.status, publishedAt: articles.publishedAt, views: articles.views, categoria: categories.name, firma: authors.name })
+      .from(articles)
+      .leftJoin(categories, eq(articles.categoryId, categories.id))
+      .leftJoin(authors, eq(articles.authorId, authors.id))
+      .where(eq(articles.id, articleId))
+      .limit(1);
+    if (n) {
+      await db.insert(articleDeletions).values({ articleId, ...n, deletedBy: user.id, deletedByName: user.name ?? user.email ?? "—", deletedByRole: user.role });
+    }
+  } catch (e) {
+    console.error("deleteArticle: no se pudo anotar quién borró la nota", e);
+  }
   await db.delete(articles).where(eq(articles.id, articleId));
   revalidatePath("/panel/articulos");
   revalidatePath("/panel");
