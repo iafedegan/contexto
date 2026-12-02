@@ -373,8 +373,8 @@ export async function deleteArticle(articleId: string): Promise<{ ok: boolean; m
   const user = await requirePermiso("articulos");
   const [a] = await db.select({ id: articles.id }).from(articles).where(eq(articles.id, articleId)).limit(1);
   if (!a) return { ok: false, message: "Ese artículo ya no existe." };
-  // Un administrador borra cualquiera; los demás, las que escribieron (una publicada, solo quien puede publicar).
-  if (!(await puedeBorrarNota(user, articleId))) return { ok: false, message: "Solo puedes borrar las notas que escribiste (y una ya publicada, solo un editor)." };
+  // Todo el equipo (salvo diseño) borra cualquier nota; queda en la bitácora de notas borradas.
+  if (!(await puedeBorrarNota(user, articleId))) return { ok: false, message: "Tu rol no puede borrar notas." };
 
   // Las rutas se invalidan ANTES: después ya no hay fila de la que leer slug, sección y autor.
   await revalidarNota(articleId);

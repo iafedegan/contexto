@@ -62,6 +62,12 @@ a quien cambia el User-Agent. Lo que hace `src/lib/bots.ts`:
 2. **Bot Protection** (reglas administradas) en *Challenge* y **AI Bots** en *Deny*.
 3. **Bypass** para las auditorías propias (por IP de la herramienta o por una cabecera secreta) delante de las dos anteriores.
 4. *Attack Challenge Mode* solo ante un ataque en curso.
+
+**El panel nunca va en una regla de desafío (*Challenge*).** Todo el panel funciona con llamadas por detrás (Server Actions:
+guardado automático, biblioteca, avisos), y una llamada así no puede resolver el desafío: falla y la persona ve «No se pudo
+cargar…». Además, toda la redacción sale por la misma IP de la oficina, así que un límite por IP pensado para un lector se pasa
+con trabajo normal. Por eso (2-dic-2026) la regla «Límite general» (80/min → desafío) excluye `/panel`, y el panel tiene su
+propia regla «Límite panel» de 1.000 por minuto por IP con respuesta 429. El login conserva su regla de 15 por minuto.
 Prueba: `bots.test.ts`.
 
 ## 4. Política de seguridad de contenido (H-14)

@@ -82,22 +82,17 @@ export async function puedeVerNota(p: Persona, articleId: string): Promise<boole
 }
 
 /**
- * Cuáles de estas notas puede BORRAR la persona: un administrador, cualquiera; el resto, solo las que ella escribió (las creó o llevan su firma,
- * no las que le enviaron). Una nota ya publicada o programada solo la borra quien puede publicar (rol de editor o superior).
+ * Cuáles de estas notas puede BORRAR la persona: cualquiera del equipo editorial puede borrar cualquier nota (también las publicadas), salvo el
+ * rol de diseño. Cada borrado queda en la bitácora de notas borradas (quién, cuándo y un resumen) que revisa el administrador.
  */
 export async function idsBorrables(p: Persona, notas: { id: string; status: string }[]): Promise<Set<string>> {
-  if (p.role === "administrador") return new Set(notas.map((n) => n.id));
-  if (!notas.length) return new Set();
-  const ids = await misAutorIds(p.id);
-  const cond = or(eq(articles.createdBy, p.id), ...(ids.length ? [inArray(articles.authorId, ids)] : []));
-  const suyas = new Set((await db.select({ id: articles.id }).from(articles).where(and(inArray(articles.id, notas.map((n) => n.id)), cond))).map((f) => f.id));
-  const puedePublicar = p.role === "editor";
-  return new Set(notas.filter((n) => suyas.has(n.id) && (puedePublicar || (n.status !== "publicado" && n.status !== "programado"))).map((n) => n.id));
+  if (p.role === "disenador") return new Set();
+  return new Set(notas.map((n) => n.id));
 }
 
 /** ¿Puede la persona borrar esta nota? (misma regla que `idsBorrables`). */
 export async function puedeBorrarNota(p: Persona, articleId: string): Promise<boolean> {
   const [n] = await db.select({ id: articles.id, status: articles.status }).from(articles).where(eq(articles.id, articleId)).limit(1);
-  if (!n) return p.role === "administrador";
+  if (!n) return p.role !== "disenador";
   return (await idsBorrables(p, [n])).has(n.id);
 }

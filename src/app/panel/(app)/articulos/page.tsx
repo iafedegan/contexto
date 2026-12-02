@@ -59,7 +59,7 @@ export default async function ArticlesList({ searchParams }: { searchParams: Sea
   const soloMias = !esAdmin;
   const visibles = session?.user ? await condicionVisibles({ id: session.user.id, role: session.user.role }) : undefined;
   const alcance = session?.user ? await condicionMisNotas({ id: session.user.id, role: session.user.role }) : undefined;
-  // Marcas «Última hora» / «En vivo» y «Despublicar»: editor y administrador. Borrar: cualquiera, pero solo sus propias notas (ver `idsBorrables`).
+  // Marcas «Última hora» / «En vivo» y «Despublicar»: editor y administrador. Borrar: cualquier nota, todo el equipo salvo diseño (ver `idsBorrables`); queda en la bitácora.
   const canDelete = session?.user?.role === "editor" || session?.user?.role === "administrador";
   const verEliminar = !!session?.user && session.user.role !== "disenador";
   const sp = await searchParams;

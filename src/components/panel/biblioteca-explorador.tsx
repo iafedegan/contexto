@@ -1,5 +1,6 @@
 "use client";
 
+import { accionSegura } from "@/lib/accion-segura";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Folder, FolderOpen, FolderPlus, Home, Link2, Loader2, MoveRight, Pencil, Search, Trash2, Upload, Users, X } from "lucide-react";
 import {
@@ -71,7 +72,7 @@ export function BibliotecaExplorador({ modo, onElegir }: { modo: Modo; onElegir?
     setCargando(true);
     setError("");
     try {
-      const r = await explorarBiblioteca({ carpeta, q: texto, pagina: pag });
+      const r = await accionSegura(() => explorarBiblioteca({ carpeta, q: texto, pagina: pag }));
       if (!r.ok) {
         setError(r.error);
         return;
@@ -83,7 +84,7 @@ export function BibliotecaExplorador({ modo, onElegir }: { modo: Modo; onElegir?
       setPagina(pag);
       if (pag === 0) setSeleccion(new Set());
     } catch {
-      setError("No se pudo cargar la biblioteca. Intenta de nuevo.");
+      setError("La biblioteca no respondió. Espera unos segundos y vuelve a intentarlo.");
     } finally {
       setCargando(false);
     }

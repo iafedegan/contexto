@@ -17,7 +17,7 @@ test("toda acción sobre una nota comprueba que sea de la persona", () => {
   }
 });
 
-test("borrar solo lo hace quien escribió la nota (o un administrador)", () => {
+test("borrar comprueba el rol con puedeBorrarNota (todos salvo diseño; queda en la bitácora)", () => {
   const i = actions.indexOf("export async function deleteArticle(");
   assert.match(actions.slice(i, actions.indexOf("\n}\n", i)), /puedeBorrarNota\(user, articleId\)/);
 });

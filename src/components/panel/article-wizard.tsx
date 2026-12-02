@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * Asistente de redacción paso a paso (manual y con IA): título, resumen, palabras clave, documento, imagen, gráfica, sección, buscadores, envío y vista
+ * Asistente de redacción paso a paso (manual y con IA): título, resumen, documento, palabras clave (sugeridas del documento), imagen, gráfica, sección, buscadores, envío y vista
  * previa. Guarda el borrador solo mientras se escribe, muestra el SEO en vivo y reúne las acciones finales (guardar, enviar, programar y publicar).
  */
 
+import { extraerPalabrasClave } from "@/lib/palabras-clave";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { ComentariosNota } from "@/components/panel/comentarios-nota";
@@ -128,8 +129,9 @@ export type WizardInitial = {
 const STEPS_MANUAL = [
   { key: "titulo", label: "Título" },
   { key: "resumen", label: "Resumen" },
-  { key: "claves", label: "Palabras clave" },
+  // Primero el documento y luego las palabras clave: así se sugieren a partir del texto ya escrito.
   { key: "documento", label: "Documento" },
+  { key: "claves", label: "Palabras clave" },
   { key: "portada", label: "Imagen" },
   { key: "grafica", label: "Gráfica" },
   { key: "seccion", label: "Sección" },
@@ -1661,7 +1663,27 @@ export function ArticleWizard({
         )}
 
         {current.key === "claves" && (
-          <Step centrado title="Palabras clave" hint="Temas de la nota. Escribe una y pulsa Enter o coma. Ayudan a relacionar artículos y al buscador interno.">
+          <Step centrado title="Palabras clave" hint="Temas de la nota, sacados del documento. Toca una sugerencia para añadirla, o escribe una y pulsa Enter o coma. Ayudan a relacionar artículos y al buscador interno.">
+            {(() => {
+              const sugeridas = extraerPalabrasClave(body, title, 8).filter((t) => !tags.includes(t));
+              return sugeridas.length ? (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--fg-muted)]">Del documento:</span>
+                  {sugeridas.map((t) => (
+                    <button key={t} type="button" onClick={() => addTags(t)} className="rounded-full border border-dashed border-[var(--accent)] px-3 py-1 text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white">
+                      + {t}
+                    </button>
+                  ))}
+                  {tags.length < 12 && sugeridas.length > 1 && (
+                    <button type="button" onClick={() => addTags(sugeridas.slice(0, Math.max(0, 6 - tags.length) || 1).join(","))} className="text-xs font-semibold underline">
+                      Añadir las sugeridas
+                    </button>
+                  )}
+                </div>
+              ) : !body.trim() ? (
+                <p className="text-xs text-[var(--fg-muted)]">Escribe el documento (paso anterior) y aquí aparecerán palabras clave sugeridas a partir del texto.</p>
+              ) : null;
+            })()}
             <div className={`${input} flex flex-wrap items-center gap-2 py-2`}>
               {tags.map((t) => (
                 <span key={t} className="lx-chip inline-flex items-center gap-1">

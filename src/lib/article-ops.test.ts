@@ -136,7 +136,7 @@ test("cada acción del panel que cambia el estado de una nota exige poder public
     assert.match(cuerpo, accion === "publishArticle" ? /await quienPublica\(articleId\)/ : /await requirePublicador\(\)/, `${accion} debe exigir el permiso y el rol de publicación`);
     assert.ok(cuerpo.includes(nucleo), `${accion} debe delegar en ${nucleo}`);
   }
-  // Borrar: cualquiera con acceso a artículos, pero solo sus propias notas (`puedeBorrarNota`); el administrador, cualquiera.
+  // Borrar: cualquiera con acceso a artículos y cualquier nota, salvo el rol de diseño (`puedeBorrarNota`).
   const borrar = codigo.match(/export async function deleteArticle\([^)]*\)[^{]*\{([\s\S]*?)\n\}/)?.[1] ?? "";
   assert.match(borrar, /await requirePermiso\("articulos"\)/);
   assert.match(borrar, /puedeBorrarNota\(user, articleId\)/, "deleteArticle debe comprobar que la nota sea de quien la borra");
