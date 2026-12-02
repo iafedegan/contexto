@@ -5,7 +5,7 @@ import { useEffect } from "react";
 /**
  * Fotos que el sitio anterior guardó como miniatura (p. ej. el retrato de una columna, 298×380 px) y que las tarjetas anchas
  * estiran con `object-cover` hasta verse pixeladas. Cuando una foto de esas se muestra mucho más grande que sus píxeles reales
- * se le pone `data-foto-pequena` (CSS: se ve entera, sin estirarla) y su caja recibe un fondo con la misma foto desenfocada.
+ * se le pone `data-foto-pequena` (CSS: se ve entera, sin estirarla) sobre el color de la tarjeta, sin fondo.
  * Las fotos normales y los avatares chicos nunca cumplen la condición, así que no cambian.
  *
  * El ancho real se mide cargando la misma URL en un `Image` suelto (sale de la caché, no hay descarga nueva): `naturalWidth`
@@ -47,11 +47,9 @@ async function revisar(img: HTMLImageElement) {
   if (pequena) {
     img.setAttribute("data-foto-pequena", "");
     caja.setAttribute("data-foto-pequena-caja", "");
-    caja.style.setProperty("--cg-fondo", `url(${JSON.stringify(src)})`);
   } else if (img.hasAttribute("data-foto-pequena")) {
     img.removeAttribute("data-foto-pequena");
     caja.removeAttribute("data-foto-pequena-caja");
-    caja.style.removeProperty("--cg-fondo");
   }
 }
 

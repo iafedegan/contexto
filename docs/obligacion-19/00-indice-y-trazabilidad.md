@@ -8,7 +8,7 @@ audiencia: Supervisor del contrato, auditores y contraparte técnica de FEDEGÁN
 
 # 1. Qué es este paquete
 
-La obligación 19 del contrato («Documentación, capacitación y transferencia») exige entregar: documentación de base de datos, documentación técnica, manual editorial, manual de administración, credenciales y contraseñas, y capacitación diferenciada para redactores, editores y administradores. Este paquete reúne **nueve documentos controlados** que cubren cada exigencia, con el detalle que necesitaría un auditor o un equipo que reciba el mantenimiento sin conocer el sistema.
+La obligación 19 del contrato («Documentación, capacitación y transferencia») exige entregar: documentación de base de datos, documentación técnica, manual editorial, manual de administración, credenciales y contraseñas, y capacitación diferenciada para redactores, editores y administradores. Este paquete reúne **diez documentos controlados** que cubren cada exigencia, con el detalle que necesitaría un auditor o un equipo que reciba el mantenimiento sin conocer el sistema.
 
 Todos los documentos comparten un mismo formato de control (código, versión, fecha, quién elaboró, quién revisa y quién aprueba), no contienen credenciales ni secretos y citan la **evidencia verificable** (archivo de código, prueba automática o consulta a la base) de cada afirmación.
 
@@ -25,6 +25,7 @@ Todos los documentos comparten un mismo formato de control (código, versión, f
 | CG-DOC-06 | Operación, continuidad y recuperación | Documentación técnica (operación) y transferencia | Operadores y auditores de continuidad |
 | CG-DOC-07 | Inventario de cuentas y credenciales, y acta de entrega | Credenciales y contraseñas | Supervisor y oficial de seguridad |
 | CG-DOC-08 | Plan de capacitación diferenciada | Capacitación para redactores, editores y administradores | Coordinación editorial y supervisor |
+| CG-DOC-09 | Entrega de la propiedad intelectual y rutas de despliegue | Código y propiedad intelectual (obligación 20) y transferencia | Jurídica, supervisor y equipo técnico |
 
 # 3. Matriz de trazabilidad: exigencia → documento → cómo se verifica
 
@@ -55,6 +56,7 @@ Todos los documentos comparten un mismo formato de control (código, versión, f
 | Versión | Fecha | Cambio | Elaboró |
 |---|---|---|---|
 | 1.0 | 19/10/2026 | Emisión inicial del paquete de nueve documentos | OpenView Consultant |
+| 1.1 | 02/12/2026 | Se añade CG-DOC-09 (propiedad intelectual y rutas de despliegue) | OpenView Consultant |
 
 **Integridad.** Junto a los PDF se entrega el archivo `HUELLAS_SHA256.txt` con la huella SHA-256 de cada documento. Para verificar que un PDF no fue alterado: `shasum -a 256 -c HUELLAS_SHA256.txt` en la carpeta del paquete.
 
