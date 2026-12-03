@@ -102,3 +102,25 @@ export function isBlockedBot(userAgent: string | null, env: Record<string, strin
  */
 export const ROBOT_QUE_RENDERIZA = /bot\/|\bbot\b|compatible;[^)]*bot|crawler|spider|slurp|headless|lighthouse|pagespeed|google-inspectiontool|googleother|bingpreview|facebookexternalhit|python|curl\/|wget|node-fetch|axios|go-http/i;
 export const esRobotLector = (userAgent: string | null | undefined) => !userAgent || ROBOT_QUE_RENDERIZA.test(userAgent);
+
+/**
+ * Buscadores que se pueden verificar por DNS (el nombre de su IP termina en su dominio y ese nombre apunta de vuelta a la misma IP):
+ * el User-Agent solo dice quién DICE ser; la verificación dice quién ES. Lo usa el proxy para no frenar con 429 a un buscador de verdad.
+ */
+const BUSCADORES_VERIFICABLES: Array<{ ua: RegExp; dominios: string[] }> = [
+  { ua: /Googlebot|Google-InspectionTool|GoogleOther|Storebot-Google|AdsBot-Google|Mediapartners-Google|APIs-Google|FeedFetcher-Google|Google-Read-Aloud/i, dominios: ["googlebot.com", "google.com", "googleusercontent.com"] },
+  { ua: /bingbot|BingPreview|msnbot|adidxbot/i, dominios: ["search.msn.com"] },
+  { ua: /Applebot/i, dominios: ["applebot.apple.com"] },
+];
+
+/** Dominios en los que debe terminar el nombre de la IP si el User-Agent dice ser un buscador verificable; `null` si no lo dice. */
+export function dominiosDeBuscador(userAgent: string | null | undefined): string[] | null {
+  if (!userAgent) return null;
+  return BUSCADORES_VERIFICABLES.find((b) => b.ua.test(userAgent))?.dominios ?? null;
+}
+
+/** ¿El nombre (DNS inverso) pertenece a uno de esos dominios? `crawl-66-249-66-1.googlebot.com` sí; `googlebot.com.falso.net` no. */
+export function nombreDeBuscador(nombre: string, dominios: string[]): boolean {
+  const n = nombre.toLowerCase().replace(/\.$/, "");
+  return dominios.some((d) => n.endsWith(`.${d}`));
+}

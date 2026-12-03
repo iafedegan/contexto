@@ -70,3 +70,14 @@ test("las lecturas de robots que ejecutan JavaScript no cuentan; las de personas
     "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/480.0]",
   ]) assert.equal(esRobotLector(ua), false, ua);
 });
+
+test("dominiosDeBuscador y nombreDeBuscador", async () => {
+  const { dominiosDeBuscador, nombreDeBuscador } = await import("./bots");
+  assert.deepEqual(dominiosDeBuscador("Mozilla/5.0 (compatible; bingbot/2.0)"), ["search.msn.com"]);
+  assert.equal(dominiosDeBuscador("Mozilla/5.0 Chrome/130"), null);
+  const g = dominiosDeBuscador("Googlebot/2.1")!;
+  assert.equal(nombreDeBuscador("crawl-66-249-66-1.googlebot.com.", g), true);
+  assert.equal(nombreDeBuscador("rate-limited-proxy-66-249-90-77.google.com", g), true);
+  assert.equal(nombreDeBuscador("googlebot.com.falso.net", g), false);
+  assert.equal(nombreDeBuscador("fakegooglebot.com", g), false);
+});

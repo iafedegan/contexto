@@ -24,3 +24,16 @@ export function anfitrionIndexable(hostDeLaPeticion: string | null | undefined, 
   if (pedido === "localhost" || pedido === "127.0.0.1") return true;
   return pedido === canonico;
 }
+
+/**
+ * Directiva `X-Robots-Tag` de las rutas que nunca deben salir en Google: el panel (y su login), las vistas previas, la SuperApp y el buscador
+ * interno (sus resultados son listas de otras páginas). `null` para el resto.
+ *
+ * Se dice con esta cabecera y NO cerrándolas en robots.txt: con la ruta bloqueada en robots.txt Google no puede entrar a leer el «noindex»
+ * y, si encuentra un enlace, igual la indexa («Se ha indexado aunque un archivo robots.txt la tenía bloqueada» en Search Console).
+ */
+export function robotsDeRuta(pathname: string): string | null {
+  if (/^\/(panel|vista-previa|vista-portada|superapp)(\/|$)/.test(pathname)) return "noindex, nofollow";
+  if (/^\/buscar(\/|$)/.test(pathname)) return "noindex, follow";
+  return null;
+}

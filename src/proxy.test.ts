@@ -56,3 +56,29 @@ test("el panel sin sesión lleva al login y las respuestas llevan las cabeceras 
   assert.equal(r.headers.get("x-content-type-options"), "nosniff");
   assert.ok(r.headers.get("strict-transport-security"));
 });
+
+test("panel, buscador, vistas previas y SuperApp llevan «noindex» en la respuesta; el portal no", async () => {
+  assert.equal((await pedir("/panel/login", "203.0.113.20")).headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.equal((await pedir("/panel/articulos", "203.0.113.20")).headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.equal((await pedir("/buscar?q=ganado", "203.0.113.20")).headers.get("x-robots-tag"), "noindex, follow");
+  assert.equal((await pedir("/vista-previa/abc", "203.0.113.20")).headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.equal((await pedir("/", "203.0.113.20")).headers.get("x-robots-tag"), null);
+  assert.equal((await pedir("/categoria/ganaderia", "203.0.113.20")).headers.get("x-robots-tag"), null);
+});
+
+test("un robot que solo DICE ser Googlebot sigue recibiendo 429 al pasar el límite", async () => {
+  const falso = await rafaga(125, "/politica-de-privacidad", "203.0.113.21", { "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" });
+  assert.equal(falso.filter((s) => s === 429).length, 5);
+});
+
+test("esBuscadorVerificado: nombre del dominio de Google que apunta de vuelta a la misma IP", async () => {
+  const { esBuscadorVerificado } = await import("@/proxy");
+  const ua = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
+  const bueno = { reverse: async () => ["crawl-66-249-66-1.googlebot.com"], lookup: async () => ["66.249.66.1"] };
+  assert.equal(await esBuscadorVerificado("66.249.66.1", ua, bueno), true);
+  const disfrazado = { reverse: async () => ["googlebot.com.falso.net"], lookup: async () => ["198.51.100.9"] };
+  assert.equal(await esBuscadorVerificado("198.51.100.9", ua, disfrazado), false);
+  const otraIp = { reverse: async () => ["crawl-1.googlebot.com"], lookup: async () => ["66.249.66.200"] };
+  assert.equal(await esBuscadorVerificado("198.51.100.10", ua, otraIp), false);
+  assert.equal(await esBuscadorVerificado("66.249.66.1", "Mozilla/5.0 Chrome/130", bueno), false, "sin User-Agent de buscador no se consulta");
+});

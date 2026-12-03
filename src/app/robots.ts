@@ -18,8 +18,10 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   const host = (await headers()).get("host");
   if (!anfitrionIndexable(host, siteUrl("/"))) return { rules: [{ userAgent: "*", disallow: "/" }] };
 
-  // `/vista-previa` lleva además `noindex`: son borradores con enlace firmado.
-  const disallow = ["/panel", "/api/", "/buscar", "/vista-previa", "/vista-portada", "/superapp/"];
+  // Solo se cierra /api/ (no son páginas). El panel, el buscador interno, las vistas previas y la SuperApp NO se cierran aquí: llevan
+  // `X-Robots-Tag: noindex` (src/proxy.ts, `robotsDeRuta`), y Google tiene que poder entrar para leerlo. Cerradas en robots.txt, Google no
+  // veía el «noindex» y las indexaba igual por los enlaces que encontraba (aviso de Search Console del 3 de diciembre de 2026).
+  const disallow = ["/api/"];
 
   return {
     rules: [

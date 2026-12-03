@@ -1,7 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { LEGACY_SYSTEM_REDIRECTS, resolveLegacyTaxonomy, rutaSinIngles } from "@/lib/redirects";
-import { isBlockedBot } from "@/lib/bots";
-import { anfitrionIndexable } from "@/lib/indexacion";
+import { dominiosDeBuscador, isBlockedBot, nombreDeBuscador } from "@/lib/bots";
+import { anfitrionIndexable, robotsDeRuta } from "@/lib/indexacion";
+import { promises as dns } from "node:dns";
 import { siteUrl } from "@/lib/utils";
 import { INACTIVIDAD_SEG, revisarSesion } from "@/lib/sesion-inactividad";
 
@@ -59,13 +60,56 @@ function tooFast(ip: string): boolean {
   return h.n > RATE_MAX;
 }
 
+// IPs ya verificadas (o descartadas) como buscador: el DNS se consulta una vez por IP y día, y solo cuando esa IP pasa el límite.
+const verificadas = new Map<string, { ok: boolean; hasta: number }>();
+type Dns = { reverse: (ip: string) => Promise<string[]>; lookup: (nombre: string) => Promise<string[]> };
+const DNS_REAL: Dns = {
+  reverse: (ip) => dns.reverse(ip),
+  lookup: async (nombre) => (await dns.lookup(nombre, { all: true })).map((r) => r.address),
+};
+// Una promesa con tope de tiempo: el DNS nunca debe dejar esperando a la página.
+const conTope = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<T>((_, rechazar) => setTimeout(() => rechazar(new Error("dns")), ms))]);
+
+/**
+ * ¿La IP es de verdad del buscador que dice ser su User-Agent? Como lo pide Google: el nombre de la IP (DNS inverso) termina en su dominio
+ * (googlebot.com, google.com…) y ese nombre apunta de vuelta a la misma IP. Así Googlebot no recibe 429 al recorrer el archivo (Search Console:
+ * «Se ha bloqueado debido a otro problema de tipo 4xx») y quien solo se hace pasar por Googlebot sigue frenado.
+ */
+export async function esBuscadorVerificado(ip: string, userAgent: string | null, resolver: Dns = DNS_REAL): Promise<boolean> {
+  const dominios = dominiosDeBuscador(userAgent);
+  if (!dominios || !ip) return false;
+  const guardada = verificadas.get(ip);
+  if (guardada && guardada.hasta > Date.now()) return guardada.ok;
+  let ok = false;
+  try {
+    for (const nombre of await conTope(resolver.reverse(ip), 1500)) {
+      if (!nombreDeBuscador(nombre, dominios)) continue;
+      if ((await conTope(resolver.lookup(nombre), 1500)).includes(ip)) {
+        ok = true;
+        break;
+      }
+    }
+  } catch {
+    ok = false;
+  }
+  if (verificadas.size > 10_000) verificadas.clear();
+  verificadas.set(ip, { ok, hasta: Date.now() + (ok ? 86_400_000 : 3_600_000) });
+  return ok;
+}
+
 // Filtro de todas las peticiones: anti-scraping, redirecciones 301 de la taxonomía antigua, puerta del panel y cabeceras de seguridad.
 export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const clean = pathname.replace(/\/+$/, "") || "/";
   // Todas las respuestas llevan las cabeceras de seguridad y, fuera del dominio oficial, la de «no indexar».
   const host = req.headers.get("host");
-  const conCabeceras = (res: NextResponse, ruta?: string) => applyHeaders(res, ruta, host);
+  // Panel, vistas previas, SuperApp y buscador: «no indexar» en la respuesta (también en sus redirecciones), ver `robotsDeRuta`.
+  const robotsPrivada = robotsDeRuta(pathname);
+  const conCabeceras = (res: NextResponse, ruta?: string) => {
+    applyHeaders(res, ruta, host);
+    if (robotsPrivada && !res.headers.has("X-Robots-Tag")) res.headers.set("X-Robots-Tag", robotsPrivada);
+    return res;
+  };
   // Estado de la sesión del panel (inactividad), si la petición es del panel y trae sesión.
   let revision: Awaited<ReturnType<typeof revisarSesion>> | undefined;
 
@@ -105,7 +149,7 @@ export async function proxy(req: NextRequest) {
       req.headers.get("purpose") === "prefetch";
     const esPanel = pathname.startsWith("/panel");
     const esPagina = !pathname.startsWith("/api/") && !RECURSOS_PWA.test(pathname);
-    if (ip && esPagina && !esNavegacionInterna && !esPanel && tooFast(ip)) {
+    if (ip && esPagina && !esNavegacionInterna && !esPanel && tooFast(ip) && !(await esBuscadorVerificado(ip, req.headers.get("user-agent")))) {
       return conCabeceras(
         new NextResponse("Demasiadas peticiones. Espera un momento.", {
           status: 429,
