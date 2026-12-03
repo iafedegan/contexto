@@ -77,6 +77,12 @@ async function ArticlePage({ params, locale, desdeOriginal }: Params & { locale:
   if (!a) return resolverRutaAntigua(["articulo", slug]); // dirección cambiada (redirige) o inexistente (404)
   // Una columna se sirve en /columna/<título>: por /articulo/<título> redirige (permanente) para que haya una sola dirección.
   if (!desdeOriginal && locale === "es" && !a.legacyPath && esDeOpinion(a.categorySlug)) permanentRedirect(`/columna/${a.slug}`);
+  // Una nota con dirección propia (las ~51.000 migradas y las que cambiaron de dirección en el panel) se servía también por /articulo/<título>
+  // con `noindex` y la canónica a la original: dos señales que Google pide no mezclar (Search Console: 1.388 «excluidas por noindex»).
+  // Ahora esa dirección redirige (301) a la original, la única que se indexa.
+  if (!desdeOriginal && locale === "es" && a.legacyPath && a.legacyPath !== `/articulo/${a.slug}` && a.legacyPath.startsWith("/")) {
+    permanentRedirect(/[^\x21-\x7e]/.test(a.legacyPath) ? encodeURI(a.legacyPath) : a.legacyPath);
+  }
 
   const [related, site] = await Promise.all([relatedContent(a.title, a.id, 4, a.categorySlug).catch(() => []), getSiteTheme()]);
 

@@ -159,6 +159,14 @@ export async function proxy(req: NextRequest) {
     }
   }
 
+  // `?qt-noticias_destacadas=…`: parámetro de las pestañas del sitio anterior, que Google aún pide en miles de notas (Search Console:
+  // «Duplicada: el usuario no ha indicado ninguna versión canónica»). No cambia nada en la página: 301 a la misma dirección sin él.
+  if (req.nextUrl.searchParams.has("qt-noticias_destacadas")) {
+    const limpia = req.nextUrl.clone();
+    limpia.searchParams.delete("qt-noticias_destacadas");
+    return conCabeceras(NextResponse.redirect(limpia, 301));
+  }
+
   // --- 1. Redirecciones 301 de taxonomía legada (estáticas, en memoria) ----
   const systemTarget = LEGACY_SYSTEM_REDIRECTS[clean.toLowerCase()];
   if (systemTarget) {

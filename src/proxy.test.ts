@@ -82,3 +82,11 @@ test("esBuscadorVerificado: nombre del dominio de Google que apunta de vuelta a 
   assert.equal(await esBuscadorVerificado("198.51.100.10", ua, otraIp), false);
   assert.equal(await esBuscadorVerificado("66.249.66.1", "Mozilla/5.0 Chrome/130", bueno), false, "sin User-Agent de buscador no se consulta");
 });
+
+test("el parámetro viejo qt-noticias_destacadas redirige (301) a la misma dirección sin él, conservando los demás", async () => {
+  const r = await pedir("/regiones/una-nota?qt-noticias_destacadas=0", "203.0.113.30");
+  assert.equal(r.status, 301);
+  assert.equal(new URL(r.headers.get("location") ?? "").pathname + new URL(r.headers.get("location") ?? "").search, "/regiones/una-nota");
+  const otra = await pedir("/categoria/ganaderia?pagina=2&qt-noticias_destacadas=1", "203.0.113.30");
+  assert.equal(new URL(otra.headers.get("location") ?? "").search, "?pagina=2");
+});
