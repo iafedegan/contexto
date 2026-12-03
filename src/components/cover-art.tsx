@@ -1,4 +1,34 @@
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
+import { preload } from "react-dom";
+import { srcSetHasta } from "@/lib/imagen-optimizada";
+
+const MOVIL = "(max-width: 767px)";
+// En el celular la foto principal se pide como si ocupara el 88 % del ancho y sin pasar de 828 px. Así un teléfono común (pantalla de
+// 390-412 px con densidad 1,75-3) baja la versión de 640 u 828 px y no la de 1200 (≈ 2-3 veces más pesada); la diferencia de nitidez no
+// se nota en una pantalla de ese tamaño, y es la foto que el teléfono tiene que bajar antes de mostrar la portada (el LCP).
+const TAMANO_MOVIL = "88vw";
+const ANCHO_MAX_MOVIL = 828;
+
+/**
+ * Foto principal (la que se pide con prioridad): una versión para el celular, más liviana, y la de siempre para pantallas grandes, cada
+ * una precargada solo en su tipo de pantalla. Dentro de <picture> React ya no la precarga sola (lo haría con la versión de escritorio y el
+ * teléfono bajaría dos fotos), así que las dos precargas se piden aquí con `preload`, que las lleva al <head>.
+ */
+function FotoPrincipal({ src, alt, sizes }: { src: string; alt: string; sizes: string }) {
+  const { props: grande } = getImageProps({ src, alt, fill: true, sizes, quality: 75 });
+  const { props: chica } = getImageProps({ src, alt, fill: true, sizes: TAMANO_MOVIL, quality: 75 });
+  const movil = srcSetHasta(chica.srcSet, ANCHO_MAX_MOVIL);
+  if (!movil || !grande.srcSet) return <Image src={src} alt={alt} fill priority fetchPriority="high" sizes={sizes} quality={75} className="object-cover" />;
+  preload(chica.src, { as: "image", imageSrcSet: movil, imageSizes: TAMANO_MOVIL, media: MOVIL, fetchPriority: "high" });
+  preload(grande.src, { as: "image", imageSrcSet: grande.srcSet, imageSizes: sizes, media: "(min-width: 768px)", fetchPriority: "high" });
+  return (
+    <picture>
+      <source media={MOVIL} srcSet={movil} sizes={TAMANO_MOVIL} />
+      {/* Las props de next/image (incluido el `alt`) para la versión de escritorio; la del celular la elige <source>. */}
+      <img {...grande} alt={alt} loading="eager" fetchPriority="high" className="object-cover" />
+    </picture>
+  );
+}
 
 /**
  * Paleta curada: ámbar, oro viejo, oliva, esmeralda, petróleo, ciruela y
@@ -72,7 +102,7 @@ export function CardMedia({
   return (
     <div className={`lx-media relative w-full overflow-hidden ${ratio}`}>
       {src ? (
-        <Image src={src} alt={alt} fill priority={priority} fetchPriority={priority ? "high" : undefined} sizes={sizes} quality={75} className="object-cover" />
+        priority ? <FotoPrincipal src={src} alt={alt} sizes={sizes} /> : <Image src={src} alt={alt} fill sizes={sizes} quality={75} className="object-cover" />
       ) : (
         <CoverArt seed={seed} label={label} className="absolute inset-0 text-[6rem]" />
       )}
