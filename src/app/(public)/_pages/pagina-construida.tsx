@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { conReintento } from "@/db/reintento";
 import { SiteShell } from "@/components/site-shell";
 import { PaginaVista } from "@/components/pagina-vista";
 import { getSiteTheme } from "@/lib/site-theme";
@@ -16,7 +17,8 @@ export async function paginaDeLaRuta(partes: string[]): Promise<PaginaPublica | 
   // La portada del inicio («inicio») solo se ve arriba de «/», no como página suelta.
   if (partes.length === 1 && partes[0] === SLUG_INICIO_SITIO) return null;
   if (partes.length < 1 || partes.length > 2 || !partes.every((t) => /^[a-z0-9-]{1,80}$/.test(t))) return null;
-  return getPaginaPublicada(partes.join("/")).catch(() => null);
+  // Sin `.catch`: un fallo de la base no debe acabar en el 404 o la redirección de `resolverRutaAntigua`.
+  return conReintento(() => getPaginaPublicada(partes.join("/")));
 }
 
 export function metadataDePagina(p: PaginaPublica): Metadata {

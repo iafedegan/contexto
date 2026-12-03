@@ -28,10 +28,12 @@ const decodificar = (t: string) => {
 };
 
 // Dirección de la nota por su ruta original; null si ninguna nota publicada la tiene.
+// Sin `.catch`: si la base falla, la página falla (500, Next no la guarda) en vez de tratar la nota como inexistente y responder un 404 o una
+// redirección a la sección que quedarían guardados 30 días (Google la sacaría del índice).
 async function slugDeLaRuta(params: Props["params"]): Promise<{ slug: string | null; partes: string[] }> {
   const { seccion, slug } = await params;
   const partes = [decodificar(seccion), decodificar(slug)];
-  const nota = await getSlugPorRutaOriginal(`/${partes.join("/")}`).catch(() => null);
+  const nota = await getSlugPorRutaOriginal(`/${partes.join("/")}`);
   return { slug: nota, partes };
 }
 

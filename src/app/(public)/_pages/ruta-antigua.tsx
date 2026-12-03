@@ -1,6 +1,7 @@
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { conReintento } from "@/db/reintento";
 import { articles, redirects } from "@/db/schema";
 import { slugDeNotaAntigua } from "@/lib/nota-antigua";
 import { resolveLegacyTaxonomy } from "@/lib/redirects";
@@ -17,31 +18,18 @@ export async function resolverRutaAntigua(path: string[]): Promise<never> {
   // `/SearchColumnista/<id>/<página>`: la página de un columnista del sitio anterior. Se busca sin el número de página.
   const fromPath = /^\/SearchColumnista\/[^/]+\/\d*$/i.test(completa) ? completa.split("/").slice(0, 3).join("/") : completa;
 
-  let row: { toPath: string; statusCode: number } | undefined;
-  try {
-    [row] = await db
-      .select({ toPath: redirects.toPath, statusCode: redirects.statusCode })
-      .from(redirects)
-      .where(eq(redirects.fromPath, fromPath))
-      .limit(1);
-  } catch {
-    row = undefined;
-  }
+  // Sin atrapar los fallos de la base: tragarlos acababa en una redirección a la sección o un 404 que, en una nota del archivo, Next guardaba 30 días.
+  const [row] = await conReintento(() =>
+    db.select({ toPath: redirects.toPath, statusCode: redirects.statusCode }).from(redirects).where(eq(redirects.fromPath, fromPath)).limit(1),
+  );
 
   if (!row) {
     // `/seccion/titulo` de una nota publicada después de la última carga: se busca por el título y se manda a su dirección.
     const slug = slugDeNotaAntigua(path);
     if (slug) {
-      let nota: { slug: string; legacyPath: string | null } | undefined;
-      try {
-        [nota] = await db
-          .select({ slug: articles.slug, legacyPath: articles.legacyPath })
-          .from(articles)
-          .where(and(eq(articles.slug, slug), eq(articles.status, "publicado")))
-          .limit(1);
-      } catch {
-        nota = undefined;
-      }
+      const [nota] = await conReintento(() =>
+        db.select({ slug: articles.slug, legacyPath: articles.legacyPath }).from(articles).where(and(eq(articles.slug, slug), eq(articles.status, "publicado"))).limit(1),
+      );
       if (nota) {
         const destino = rutaDeNota(nota);
         if (destino !== fromPath) permanentRedirect(destino);

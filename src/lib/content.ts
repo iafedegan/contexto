@@ -4,6 +4,7 @@ import { departamentoPorSlug, regionPorSlug } from "@/lib/regiones-colombia";
 import { SECCIONES_COLUMNA } from "@/lib/ruta-nota";
 import { and, desc, eq, gt, gte, ilike, inArray, isNull, lte, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { db, rowsOf } from "@/db";
+import { conReintento } from "@/db/reintento";
 import {
   articles,
   articleViewsDaily,
@@ -435,8 +436,10 @@ export type FullArticle = {
   isLive: boolean;
 };
 
-// Busca una nota publicada por su dirección y la devuelve con su categoría y autor; antes promueve las programadas que ya vencieron.
-export async function getPublishedArticleBySlug(slug: string): Promise<FullArticle | null> {
+// Busca una nota publicada por su dirección y la devuelve con su categoría y autor.
+// Con `cache`: los metadatos y la página la piden en la misma visita y comparten UNA consulta (y su resultado o su fallo).
+// Un corte pasajero de la conexión se reintenta una vez; si persiste, falla (nunca se responde «no existe» a una nota que existe).
+export const getPublishedArticleBySlug = cache(async (slug: string): Promise<FullArticle | null> => conReintento(async () => {
   const [row] = await db
     .select({
       id: articles.id,
@@ -466,7 +469,7 @@ export async function getPublishedArticleBySlug(slug: string): Promise<FullArtic
     .where(and(eq(articles.slug, slug), publishedCondition))
     .limit(1);
   return row ?? null;
-}
+}));
 
 /**
  * Igual que la anterior pero SIN filtro de estado: la usa la vista previa del
@@ -735,7 +738,8 @@ export const getMostReadArticles = cachear("mas-leidas-v2", leerMasLeidas, { tag
 
 
 /** Dirección (slug) de la nota publicada cuya dirección original del sitio anterior es `ruta` (`/seccion/titulo`); null si no hay. */
-export async function getSlugPorRutaOriginal(ruta: string): Promise<string | null> {
+// Con `cache` y reintento por la misma razón que `getPublishedArticleBySlug`.
+export const getSlugPorRutaOriginal = cache(async (ruta: string): Promise<string | null> => conReintento(async () => {
   // Las columnas nuevas viven en `/columna/<slug>` sin guardar esa dirección: se resuelven por el título si la nota es de una sección de opinión.
   const col = /^\/columna\/([^/]+)$/.exec(ruta);
   if (col) {
@@ -753,4 +757,4 @@ export async function getSlugPorRutaOriginal(ruta: string): Promise<string | nul
     .where(and(eq(articles.legacyPath, ruta), publishedCondition))
     .limit(1);
   return row?.slug ?? null;
-}
+}));

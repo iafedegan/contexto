@@ -59,7 +59,8 @@ export async function generateStaticParams() {
 // Metadatos de la nota: título, descripción, canónica y datos para redes.
 async function generateMetadataImpl({ params, desdeOriginal }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const a = await getPublishedArticleBySlug(slug).catch(() => null);
+  // Sin `.catch`: con la base caída, unos metadatos de «no encontrado» + `noindex` podían quedar guardados 30 días junto a una nota que sí cargó.
+  const a = await getPublishedArticleBySlug(slug);
   if (!a) return { title: "Artículo no encontrado", robots: { index: false } };
   const meta = articleMetadata({ ...a, authorName: a.authorName, categoryName: a.categoryName });
   // Una nota migrada vive en su dirección original: por `/articulo/<slug>` se puede abrir, pero no se indexa (la canónica es la original).
