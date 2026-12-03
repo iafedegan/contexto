@@ -43,12 +43,49 @@ function clampDescription(text: string, max = 155): string {
   return clean.slice(0, clean.lastIndexOf(" ", max)).trimEnd() + "…";
 }
 
+// Compara textos sin mayúsculas, espacios repetidos ni el punto final.
+const comparable = (t?: string | null) => (t ?? "").replace(/\s+/g, " ").trim().replace(/[.…:;\s]+$/, "").toLowerCase();
+
+/** ¿El texto repite el titular? (resúmenes del archivo que son el mismo título: no se muestran dos veces). */
+export const repiteTitular = (texto: string | null | undefined, titulo: string) => comparable(texto) === comparable(titulo);
+
+const ENTIDADES: Record<string, string> = { nbsp: " ", amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", laquo: "«", raquo: "»", ndash: "–", mdash: "—", hellip: "…" };
+
+/** Texto del comienzo del cuerpo, sin etiquetas, entidades ni los «(Lea: …)» que enlazan a otras notas. */
+export function textoInicialDelCuerpo(html: string, max = 600): string {
+  return html
+    .slice(0, 6000)
+    .replace(/<(script|style|figure|figcaption|table|blockquote)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (m, e: string) =>
+      e[0] === "#" ? String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : (ENTIDADES[e.toLowerCase()] ?? m),
+    )
+    .replace(/\(\s*(lea|lea también|le puede interesar|vea|ver|también le puede interesar)\s*:[^)]*\)/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+/**
+ * Descripción para buscadores y redes. En ~40.000 notas del archivo la metadescripción es el mismo titular (así venían del sitio anterior):
+ * Google mostraba el título repetido o inventaba un fragmento. Se usa la primera que diga algo distinto del titular: la metadescripción, el
+ * resumen y, si tampoco, el comienzo del cuerpo.
+ */
+export function descripcionDeNota(a: Pick<ArticleLike, "title" | "metaTitle" | "metaDescription" | "excerpt" | "body">): string {
+  const titulos = new Set([comparable(a.title), comparable(a.metaTitle)]);
+  for (const c of [a.metaDescription, a.excerpt, a.body ? textoInicialDelCuerpo(a.body) : ""]) {
+    const t = (c ?? "").replace(/\s+/g, " ").trim();
+    if (t.length >= 20 && !titulos.has(comparable(t))) return clampDescription(t);
+  }
+  return clampDescription(a.metaDescription?.trim() || a.excerpt || a.title);
+}
+
 // Metadatos de una nota: título, descripción, canónica, Open Graph y Twitter, derivados del titular y el resumen.
 export function articleMetadata(a: ArticleLike): Metadata {
   const url = siteUrl(rutaDeNota(a));
   const title = a.metaTitle?.trim() || a.title;
-  // Fuente de la descripción: el resumen editorial, nunca una lista de términos.
-  const description = clampDescription(a.metaDescription?.trim() || a.excerpt);
+  // Fuente de la descripción: la metadescripción o el resumen editorial (nunca una lista de términos ni el titular repetido).
+  const description = descripcionDeNota(a);
 
   return {
     title,
@@ -93,7 +130,7 @@ export function newsArticleJsonLd(a: ArticleLike) {
     "@type": "NewsArticle",
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     headline: (a.metaTitle?.trim() || a.title).slice(0, 110),
-    description: clampDescription(a.metaDescription?.trim() || a.excerpt),
+    description: descripcionDeNota(a),
     image: a.coverImageUrl
       ? [{ "@type": "ImageObject", url: abs(a.coverImageUrl), caption: a.coverImageAlt ?? a.title }]
       : undefined,

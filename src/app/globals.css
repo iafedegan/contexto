@@ -1,8 +1,13 @@
-@import "tailwindcss";
-
-/* «pantalla»: escritorio con altura de sobra (≥ 1024 × 736 px). Las pantallas del panel que encajan todo en la ventana (asistente de
-   notas) solo lo hacen aquí; en una ventana más baja la página crece y se baja entera, para que nada quede cortado. */
-@custom-variant pantalla (@media (min-width: 64rem) and (min-height: 46rem));
+/* Hoja del PORTAL (la carga el layout raíz, la recibe cualquier lector). Tailwind solo escanea el código que puede pintar el portal: el del
+   panel editorial va en su propia hoja (`panel/panel.css`), así un lector no descarga ni calcula las ~70 KB de clases que solo usa la redacción.
+   Si un componente del portal empieza a vivir en otra carpeta, hay que añadirla aquí con `@source`. */
+@import "tailwindcss" source(none);
+@import "./tailwind-tema.css";
+@source "./";
+@source not "./panel";
+@source "../components";
+@source not "../components/panel";
+@source "../lib";
 
 /* ====================================================================
    CONtexto Ganadero Media — Sistema de diseño "deluxe"
@@ -44,28 +49,25 @@
 }
 
 /* Tipografías web diferidas (ver `fuentes-tras-la-carga` en layout.tsx): hasta que la página cargó, las variables apuntan solo a la tipografía de
-   respaldo que next/font ajusta a las métricas de la real (sin saltos de diseño). Al cargar, `data-fuentes` quita esta regla y se piden las reales. */
+   respaldo que next/font ajusta a las métricas de la real (sin saltos de diseño). Al cargar, `data-fuentes` quita esta regla y se piden las reales.
+   Van TODAS las familias: si una plantilla usa una que falte aquí (la nota lee en Spectral), sus archivos se piden con prioridad máxima en plena
+   carga y compiten en el celular con el CSS y la portada, que es lo que retrasa el LCP. */
 html:not([data-fuentes]) {
   --f-playfair: "Playfair Display Fallback";
   --f-inter: "Inter Tight Fallback";
+  --f-open-sans: "Open Sans Fallback";
+  --f-spectral: "Spectral Fallback";
+  --f-bodoni: "Bodoni Moda Fallback";
+  --f-syne: "Syne Fallback";
+  --f-grotesk: "Space Grotesk Fallback";
+  --f-cormorant: "Cormorant Garamond Fallback";
+  --f-jost: "Jost Fallback";
+  --f-outfit: "Outfit Fallback";
+  --f-mono: "JetBrains Mono Fallback";
+  --f-marcellus: "Marcellus Fallback";
+  --f-source-serif: "Source Serif 4 Fallback";
 }
 
-@theme inline {
-  --color-bg: var(--bg);
-  --color-bg-2: var(--bg-2);
-  --color-surface: var(--surface);
-  --color-fg: var(--fg);
-  --color-fg-muted: var(--fg-muted);
-  --color-border: var(--border);
-  --color-accent: var(--accent);
-  --color-accent-2: var(--accent-2);
-  --color-brand: var(--accent);
-  --radius: var(--radius);
-  --font-display: var(--font-display);
-  --font-body: var(--font-body);
-  --font-ui: var(--font-ui);
-  --font-mono: var(--f-mono), ui-monospace, monospace;
-}
 
 /* ---------------------------------------------------------------- 1. HOME
    "Esmeralda Real": obsidiana verde, pan de oro, didona de portada.        */

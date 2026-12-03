@@ -97,3 +97,31 @@ Lighthouse 12, móvil simulado (mismo modo que PageSpeed Insights), Chrome sin i
 | Sección TV | 2 | 99 | 100 | 1.55 s | 0.000 | 3 ms |
 
 **Lectura.** Portada: mediana LCP 1,69 s y 7 de 8 corridas ≤ 2,5 s. La primera corrida de cada página (servidor en frío) es la que sale alta (2,8–3,4 s); las siguientes, 1,45–1,9 s. En la corrida lenta de la portada el desglose del LCP fue TTFB 0,79 s, retraso de carga 1,83 s, carga 0,12 s y retraso de pintado 0,67 s, y la portada llega sin caché de borde (`x-vercel-cache: MISS` en cada petición, pese a la cabecera `Vercel-CDN-Cache-Control` que pone `src/proxy.ts`). Siguiente paso: hacer que la caché de borde funcione y volver a medir.
+
+## 8. Celular: CSS y tipografías (2 de diciembre de 2026)
+
+**Por qué.** El informe de Core Web Vitals de Search Console marcaba **27.215 direcciones en «necesitan mejora» en el celular** (LCP entre 2,5 y 4 s; ninguna «mala»). En computador, el 100 % está bien desde el 19 de noviembre. El informe usa los últimos 28 días de visitas reales, así que hasta mediados de diciembre todavía mezcla datos del sitio anterior.
+
+**Diagnóstico** (Lighthouse 12, móvil simulado como PageSpeed, contra `next start` local; nota «Las lluvias de agosto…»):
+- En la nota, el LCP en el celular es el **título** (texto), no la foto. En la traza real se pinta junto con el primer pintado; lo que pesa es lo que se descarga antes.
+- **CSS que bloquea el pintado:** una sola hoja de 280 KB con las clases de Tailwind de todo el proyecto, panel incluido. Lighthouse le atribuía ~1,1–1,4 s.
+- **Tipografías:** la regla que las difiere hasta después de la carga cubría solo Playfair e Inter Tight. La nota lee en **Spectral**, cuyos 5 archivos (~80 KB) se pedían con prioridad máxima en plena carga.
+
+**Cambios.**
+1. `globals.css` difiere **todas** las familias (`html:not([data-fuentes])`), no solo dos.
+2. CSS separado: `globals.css` (portal) solo escanea `src/app` sin `panel`, `src/components` sin `panel` y `src/lib`. El panel, su login y las vistas previas cargan además `src/app/panel/panel.css` (todas las clases, sin estilos base), desde `src/app/panel/layout.tsx`, `src/app/vista-previa/layout.tsx` y `src/app/vista-portada/layout.tsx`. La configuración común de Tailwind (variante `pantalla` y tokens del tema) vive en `src/app/tailwind-tema.css`.
+
+**Resultado** (misma nota, servidor caliente):
+
+| | Antes | Después |
+|---|---|---|
+| Rendimiento | 74 · 81 · 89 | 92 · 92 · 93 · 92 · 93 |
+| FCP | 1,81–2,45 s | 1,21 s |
+| LCP (simulado) | 3,63–5,57 s | 3,17–3,32 s |
+| CSS bloqueante (Lighthouse) | 1.057–1.362 ms | ~455 ms |
+| Hoja del portal | 280 KB (36 KB br) | 206 KB (29 KB br) |
+| Tipografías pedidas antes de la carga | 4–7 | 0 |
+
+El LCP simulado restante (~3,2 s) viene de que Lantern suma de forma pesimista los ~230 KB de JavaScript que el navegador pide en paralelo (baja prioridad, no bloquean el pintado; en la traza real el título se pinta a los ~0,2 s). Siguiente paso posible: recortar el JavaScript de la página de la nota.
+
+**Validar en Search Console:** con el cambio publicado, en *Core Web Vitals › Móviles › Problema con LCP* pulsar **Validar corrección** (Google tarda ~28 días).

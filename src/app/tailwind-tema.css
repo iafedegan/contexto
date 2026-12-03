@@ -1,0 +1,23 @@
+/* Configuración de Tailwind compartida por las dos hojas de estilo: la del portal (`globals.css`) y la del panel (`panel/panel.css`).
+   Cada hoja se compila por separado, así que lo que defina clases (variantes propias y tokens del tema) tiene que estar en las dos. */
+
+/* «pantalla»: escritorio con altura de sobra (≥ 1024 × 736 px). Las pantallas del panel que encajan todo en la ventana (asistente de
+   notas) solo lo hacen aquí; en una ventana más baja la página crece y se baja entera, para que nada quede cortado. */
+@custom-variant pantalla (@media (min-width: 64rem) and (min-height: 46rem));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-brand: var(--accent);
+  --radius: var(--radius);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-ui: var(--font-ui);
+  --font-mono: var(--f-mono), ui-monospace, monospace;
+}

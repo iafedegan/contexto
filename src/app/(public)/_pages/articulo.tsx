@@ -22,7 +22,7 @@ import { getSiteTheme } from "@/lib/site-theme";
 import { CoverArt } from "@/components/cover-art";
 import { getPublishedArticleBySlug, type FullArticle } from "@/lib/content";
 import { relatedContent } from "@/lib/search";
-import { articleMetadata, breadcrumbJsonLd, newsArticleJsonLd } from "@/lib/seo";
+import { articleMetadata, breadcrumbJsonLd, newsArticleJsonLd, repiteTitular } from "@/lib/seo";
 import { formatDate } from "@/lib/utils";
 import { PREFIJO_IMAGEN_IA } from "@/lib/ai-image";
 import { esDeOpinion, rutaDeNota } from "@/lib/ruta-nota";
@@ -136,7 +136,8 @@ export function ArticleDocument({
           pauta={!preview ? <AdsBannerCliente zone="article_top" className="ml-auto" /> : undefined}
           kicker={a.categorySlug ? categoryLabel(locale, a.categorySlug, a.categoryName ?? "") : undefined}
           title={a.title}
-          excerpt={a.excerpt}
+          // En ~1.900 notas del archivo el resumen es el mismo titular: no se repite debajo de él.
+          excerpt={repiteTitular(a.excerpt, a.title) ? "" : a.excerpt}
           live={a.isLive ? <LiveBadge locale={locale} /> : undefined}
           breadcrumb={
         <nav className="lx-ui flex flex-wrap items-center gap-2 text-[0.72rem] uppercase tracking-[0.2em] text-[var(--fg-muted)]">

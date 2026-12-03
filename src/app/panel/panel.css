@@ -1,0 +1,6 @@
+/* Hoja del PANEL editorial: se suma a la del portal (`globals.css`, que carga el layout raíz) solo en el panel y en las vistas previas.
+   Trae las clases de Tailwind de TODO el proyecto, no solo las del panel: así, dentro de esta hoja cada clase queda en el orden correcto
+   frente a las demás (`p-4` antes que `px-2`), aunque la del portal ya haya definido alguna. Sin estilos base: esos ya vienen en la del portal. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "../tailwind-tema.css";
