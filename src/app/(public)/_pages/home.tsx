@@ -114,7 +114,7 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
   const marketFormatted = market
     .filter((m) => m.key === "trm" || m.key === "cattle")
     .map((m) => ({ key: m.key as "trm" | "cattle", label: t(locale, `market.${m.key}`), value: formatMarketValue(m) }));
-  const props = { lead, second, rail, river, layout, locale, market: marketFormatted };
+  const props = { lead, second, rail, river, layout, locale, market: marketFormatted, sinPrioridad: hayEnVivo };
 
   // Carrusel de notas (todas las plantillas): de dónde salen, cuántas y dónde se pone se decide en /panel/portada.
   const carruseles = [sanitizeCarrusel(layout.carrusel), ...sanitizeCarruseles(layout.carruseles)];

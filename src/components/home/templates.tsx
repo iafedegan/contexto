@@ -57,6 +57,9 @@ type TemplateProps = Slots &
     layout: Required<HomeLayoutConfig>;
     /** false = dentro del editor de portada (sin navegar ni autoplay). */
     interactive?: boolean;
+    /** Con la transmisión en vivo encendida, el video y sus notas ocupan la apertura: la nota principal ya no es lo primero que se ve en el
+     *  celular y no pide su imagen con prioridad (competía por el ancho de banda con la primera nota junto al video, que es el LCP). */
+    sinPrioridad?: boolean;
     /** Idioma de la interfaz (rótulos y fechas). */
     locale?: Locale;
     /** Bloque que va justo debajo de la nota principal (en el celular, la columna del Dr. Lafaurie). Compacto y Vanguardia no lo usan: es una cuadrícula. */
@@ -94,6 +97,7 @@ export function ClasicoTemplate({
   river,
   layout,
   interactive = true,
+  sinPrioridad = false,
   trasPrincipal,
   locale = DEFAULT_LOCALE,
   builderSelected,
@@ -118,7 +122,7 @@ export function ClasicoTemplate({
 
   const leadBlock = (
     <div className="flex flex-col gap-8">
-      {wrap(lead, <BroadsheetCard a={lead} locale={locale} index={indexOf(lead)} variant="lead" priority interactive={interactive} />)}
+      {wrap(lead, <BroadsheetCard a={lead} locale={locale} index={indexOf(lead)} variant="lead" priority={!sinPrioridad} interactive={interactive} />)}
       {second && wrap(second, <BroadsheetCard a={second} locale={locale} index={indexOf(second)} variant="feature" interactive={interactive} />)}
       {trasPrincipal}
     </div>
@@ -247,6 +251,7 @@ export function CompactoTemplate({
   river,
   layout,
   interactive = true,
+  sinPrioridad = false,
   locale = DEFAULT_LOCALE,
   builderSelected,
   builderOverIndex,
@@ -282,7 +287,7 @@ export function CompactoTemplate({
           hasStyle={builderHasStyle?.(0)}
           className="col-span-2 row-span-2"
         >
-          <TileCard a={lead} index={0} size="lg" priority interactive={interactive} className="h-full" />
+          <TileCard a={lead} index={0} size="lg" priority={!sinPrioridad} interactive={interactive} className="h-full" />
         </EditableCard>
         {rest.map((a, i) => (
           <EditableCard
@@ -314,6 +319,7 @@ export function VanguardiaTemplate({
   rail,
   river,
   interactive = true,
+  sinPrioridad = false,
   builderSelected,
   builderOverIndex,
   builderDragProps,
@@ -344,7 +350,7 @@ export function VanguardiaTemplate({
           hasStyle={builderHasStyle?.(0)}
           className="col-span-2 row-span-2 sm:col-span-4"
         >
-          <BentoTile a={lead} size="xl" priority interactive={interactive} className="h-full" />
+          <BentoTile a={lead} size="xl" priority={!sinPrioridad} interactive={interactive} className="h-full" />
         </EditableCard>
         {second && (
           <EditableCard
@@ -397,6 +403,7 @@ export function EsmeraldaTemplate({
   river,
   layout,
   interactive = true,
+  sinPrioridad = false,
   trasPrincipal,
   hueco,
   lateral,
@@ -443,7 +450,7 @@ export function EsmeraldaTemplate({
         {/* En pantallas anchas es la columna izquierda (la principal crece hasta igualar a la derecha; debajo, las destacadas). En el celular
             la columna se «disuelve» (contents) para poder ordenar: principal, columna derecha y, al final, las destacadas. */}
         <div className="flex min-w-0 flex-col gap-5 max-xl:contents xl:self-stretch">
-          <div className="min-w-0 max-xl:order-1 xl:flex-1 [&>*]:h-full">{wrap(lead, <ArticleCard a={lead} locale={locale} variant="cine" priority={interactive} />)}</div>
+          <div className="min-w-0 max-xl:order-1 xl:flex-1 [&>*]:h-full">{wrap(lead, <ArticleCard a={lead} locale={locale} variant="cine" priority={interactive && !sinPrioridad} />)}</div>
         </div>
         <aside className="flex min-w-0 flex-col gap-4 max-xl:order-2">
           {/* La columna destacada (opinión) va primero en la columna derecha, antes de «Lo último», en el celular y en el computador. */}
@@ -601,6 +608,7 @@ export function GremialTemplate({
   river,
   layout,
   interactive = true,
+  sinPrioridad = false,
   trasPrincipal,
   locale = DEFAULT_LOCALE,
   market = [],
@@ -677,7 +685,7 @@ export function GremialTemplate({
              abajo, un titular largo se salía por arriba y quedaba recortado. */
           <GremialCardLink a={lead} locale={locale} interactive={interactive} className="cg-reveal group relative grid min-h-[21rem] overflow-hidden rounded-[var(--radius-lg)] bg-[#0b0d10] sm:min-h-0 [&>*]:col-start-1 [&>*]:row-start-1">
             <div className="absolute inset-0">
-              <GremialThumb a={lead} sizes="(min-width: 1024px) 60vw, 100vw" priority={interactive} />
+              <GremialThumb a={lead} sizes="(min-width: 1024px) 60vw, 100vw" priority={interactive && !sinPrioridad} />
             </div>
             <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
             <div aria-hidden className="hidden w-full sm:block sm:aspect-[16/9]" />
