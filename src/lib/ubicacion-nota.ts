@@ -63,3 +63,29 @@ export function armarUbicacion(d: {
     masLeidas: { esta: d.masLeidas !== undefined, posicion: d.masLeidas ?? null },
   };
 }
+
+/** Días que «Principal» y «Segunda» mandan en la portada desde que la nota se publica; después la nota sigue el orden por fecha. */
+export const DIAS_FIJADA_PORTADA = 3;
+
+/** ¿La nota ya pasó el plazo para ir de principal o segunda? Una nota sin publicar todavía no tiene plazo (se puede fijar). */
+export function portadaVencida(publicada: Date | string | null | undefined, ahora: number = Date.now()): boolean {
+  if (!publicada) return false;
+  const t = new Date(publicada).getTime();
+  return Number.isFinite(t) && t < ahora - DIAS_FIJADA_PORTADA * 86_400_000;
+}
+
+/**
+ * El lugar que el editor de la nota debe mostrar: 0 (principal) o 1 (segunda) solo mientras de verdad manda en la portada. Un 0 o 1 vencido
+ * o un número mayor (el orden que guarda el editor de portada) no cambia lo que se ve arriba: se muestra «Sin destacar».
+ */
+export function lugarEnPortada(homePosition: number | null | undefined, publicada: Date | string | null | undefined, ahora: number = Date.now()): 0 | 1 | null {
+  return (homePosition === 0 || homePosition === 1) && !portadaVencida(publicada, ahora) ? homePosition : null;
+}
+
+/** Secciones de opinión: solo sus notas pueden ir en el recuadro «Columna destacada» de la portada. */
+const SECCIONES_OPINION = new Set(["opinion", "columnas", "columna", "columnistas", "editorial", "blogs"]);
+
+/** ¿La sección (o la sección madre) es de opinión? */
+export function esSeccionDeOpinion(slug: string | null | undefined, slugMadre?: string | null): boolean {
+  return (!!slug && SECCIONES_OPINION.has(slug)) || (!!slugMadre && SECCIONES_OPINION.has(slugMadre));
+}

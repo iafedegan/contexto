@@ -167,3 +167,35 @@ test("saveArticle: una nota publicada o programada la modifica quien puede publi
   assert.match(autora, /articles\.authorId/);
   assert.doesNotMatch(autora, /notasAsignadasA/);
 });
+
+test("portada: un borrador elegido como principal no mueve a la principal de hoy; al publicarse sí; una nota vieja no se fija", async () => {
+  const { articles } = schema;
+  const pos = async (id: string) => (await bd.db.select({ p: articles.homePosition }).from(articles).where(eq(articles.id, id)))[0].p;
+  const nota = async (slug: string, campos: Partial<typeof articles.$inferInsert>) =>
+    (await bd.db.insert(articles).values({ slug, title: slug, excerpt: "e", body: "<p>x</p>", ...campos }).returning({ id: articles.id }))[0].id;
+  const hoy = await nota("portada-hoy", { status: "publicado", publishedAt: new Date(Date.now() - 3600_000), homePosition: 0 });
+  const segunda = await nota("portada-segunda", { status: "publicado", publishedAt: new Date(Date.now() - 7200_000), homePosition: 1 });
+  const borrador = await nota("portada-borrador", { status: "borrador" });
+  const vieja = await nota("portada-vieja", { status: "publicado", publishedAt: new Date(Date.now() - 10 * 86_400_000) });
+
+  assert.equal(await ops.ubicarEnPortadaCore(borrador, 0), "guardada");
+  assert.equal(await pos(borrador), 0);
+  assert.equal(await pos(hoy), 0, "la principal publicada sigue arriba mientras el borrador no sale");
+  assert.equal(await pos(segunda), 1);
+
+  // Lo que hace publicarCore la primera vez: el borrador toma su lugar y corre a las demás.
+  await ops.correrLugaresDePortada(borrador, 0);
+  assert.equal(await pos(borrador), 0);
+  assert.equal(await pos(hoy), 1);
+  assert.equal(await pos(segunda), 2);
+
+  assert.equal(await ops.ubicarEnPortadaCore(vieja, 0), "vencida");
+  assert.equal(await pos(vieja), null);
+
+  assert.equal(await ops.ubicarEnPortadaCore(hoy, 1), "igual");
+  assert.equal(await ops.ubicarEnPortadaCore(segunda, 0), "aplicada", "una nota publicada reciente sí toma el lugar al momento");
+  assert.equal(await pos(segunda), 0);
+  assert.equal(await pos(borrador), 1);
+  assert.equal(await ops.ubicarEnPortadaCore(segunda, null), "aplicada");
+  assert.equal(await pos(segunda), null);
+});

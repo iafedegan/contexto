@@ -20,6 +20,7 @@ import { ViewsBarChart } from "@/components/panel/views-chart";
 import { articleSeries, bestDay, pctChange } from "@/lib/article-stats";
 import { formatDate } from "@/lib/utils";
 import { columnaDestacadaId } from "@/lib/columna-destacada";
+import { lugarEnPortada, portadaVencida } from "@/lib/ubicacion-nota";
 import {
   publishArticle,
   scheduleArticle,
@@ -205,6 +206,7 @@ export default async function ArticleEditorPage({
           canPublish={canPublish(session!.user.role)}
           canPortada
           esColumnaDestacada={esColumnaDestacada}
+          portadaVencida={portadaVencida(row.publishedAt)}
           estilo={estilo}
           escritores={escritores}
           estiloInfo={est.diagnostico ? { generadoEn: est.diagnostico.generadoEn, muestras: est.diagnostico.muestras, palabras: est.diagnostico.palabras } : null}
@@ -227,7 +229,8 @@ export default async function ArticleEditorPage({
             metaDescription: row.metaDescription,
             isBreaking: row.isBreaking,
             isLive: row.isLive,
-            homePosition: row.homePosition,
+            // El lugar que de verdad tiene en la portada (un «Principal» vencido o el orden del editor de portada no cuentan).
+            homePosition: lugarEnPortada(row.homePosition, row.publishedAt),
           }}
         />
       );

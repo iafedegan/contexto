@@ -1074,9 +1074,10 @@ async function acciones(c: Ctx, d: string) {
       if (v.startsWith("p") && !portOk) { c.aviso = "⚠️ Tu cuenta no tiene permiso para la portada."; return menuPortada(c); }
       if (v === "b") await distintivosCore(c.e.articleId, { isBreaking: !a.b });
       else if (v === "l") await distintivosCore(c.e.articleId, { isLive: !a.l });
-      else if (v === "p0") await fijarPortadaCore(c.e.articleId, 0);
-      else if (v === "p1") await fijarPortadaCore(c.e.articleId, 1);
-      else if (v === "px") await fijarPortadaCore(c.e.articleId, null);
+      else if (v === "p0" || v === "p1" || v === "px") {
+        const r = await fijarPortadaCore(c.e.articleId, v === "p0" ? 0 : v === "p1" ? 1 : null);
+        if (r === "vencida") c.aviso = "⚠️ La nota tiene más de 3 días publicada: la portada ya no la pone de principal ni segunda.";
+      }
       return v.startsWith("p") ? menuPortada(c) : menuDistintivos(c);
     }
     case "i": { // primer paso: fuentes, ideas, noticias, material

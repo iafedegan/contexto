@@ -12,7 +12,7 @@ import { canPublish, requirePermiso } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
 import { slugLibre } from "@/lib/slug-libre";
 import { autorDeUsuario, crearFirma, firmaDeNota, type FirmaCreada } from "@/lib/user-authors";
-import { archivarCore, asegurarRutaDeColumna, cambiarDireccionCore, cancelarProgramacionCore, cambiarFechaCore, direccionDeNota, direccionSigueAlTitulo, distintivosCore, enviarARevisionCore, fijarPortadaCore, guardarBorradorCore, programarCore, publicarCore, reindexarNota, requisitosDePublicacion, revalidarNota, type BorradorInput } from "@/lib/article-ops";
+import { archivarCore, asegurarRutaDeColumna, cambiarDireccionCore, cancelarProgramacionCore, cambiarFechaCore, ubicarEnPortadaCore, direccionDeNota, direccionSigueAlTitulo, distintivosCore, enviarARevisionCore, guardarBorradorCore, programarCore, publicarCore, reindexarNota, requisitosDePublicacion, revalidarNota, type BorradorInput } from "@/lib/article-ops";
 import { tienePermiso } from "@/lib/permisos-server";
 import { avisarSiUltimaHora } from "@/lib/push";
 import { invalidarCache, TAG_CONTENIDO } from "@/lib/data-cache";
@@ -23,7 +23,7 @@ import { limpiarEnvio } from "@/lib/notas-asignadas-reglas";
 import { guardarVersion, versionAlCambiarDeManos } from "@/lib/versiones-notas";
 import { asignacionDe, destinoActivo, devolverAsignacion, quitarAsignacion, registrarAsignacion, soltarAsignacion, type ResultadoAsignacion } from "@/lib/notas-asignadas";
 import { puedeEnviarNota } from "@/lib/notas-asignadas-reglas";
-import { fijarColumnaDestacada } from "@/lib/columna-destacada";
+import { esNotaDeOpinion, fijarColumnaDestacada } from "@/lib/columna-destacada";
 import { piezaParaEscribir, vincularPieza } from "@/app/panel/(app)/pendientes/consultas";
 
 // Variante para las acciones que responden con un mensaje en vez de lanzar.
@@ -175,15 +175,16 @@ export async function saveArticle(formData: FormData) {
   // Una columna se sirve en /columna/<título>, también si ya estaba publicada y solo se guarda.
   await asegurarRutaDeColumna(articleId);
   // Lugar en la portada del sitio (cualquier cuenta que edite la nota; «keep» o ausente = no tocar).
+  // Lugar en la portada: el editor solo lo manda si la persona lo cambió en esta pantalla («keep» si no). Antes se reenviaba lo que la nota
+  // tenía al abrirla, y guardar la principal de ayer (p. ej. para corregir una errata) la devolvía arriba, por encima de la de hoy.
   const portadaPos = String(formData.get("portadaPos") ?? "keep");
   if (portadaPos === "0" || portadaPos === "1" || portadaPos === "none") {
-    const [act] = await db.select({ pos: articles.homePosition }).from(articles).where(eq(articles.id, articleId)).limit(1);
-    const quiere = portadaPos === "none" ? null : Number(portadaPos);
-    if ((act?.pos ?? null) !== quiere) await fijarPortadaCore(articleId, quiere);
+    const r = await ubicarEnPortadaCore(articleId, portadaPos === "none" ? null : (Number(portadaPos) as 0 | 1));
+    if (r === "aplicada") revalidatePath("/panel/portada");
   }
-  // Columna destacada de la portada (cualquier cuenta que edite la nota; ausente = no tocar).
+  // Columna destacada de la portada (cualquier cuenta que edite la nota; ausente = no tocar). Solo una nota de opinión entra a ese recuadro.
   const colDest = String(formData.get("columnaDestacada") ?? "keep");
-  if (colDest === "si" || colDest === "no") await fijarColumnaDestacada(articleId, colDest === "si");
+  if (colDest === "no" || (colDest === "si" && (await esNotaDeOpinion(articleId)))) await fijarColumnaDestacada(articleId, colDest === "si");
   // Una nota PUBLICADA que se edita renueva SU página, su sección, su autor y los listados (revalidarNota), nada más: «Última hora» y los
   // anuncios ya no van en el HTML de las demás notas (los pide el navegador), así que no hace falta vaciar el sitio entero (antes se hacía
   // con `revalidatePath("/", "layout")` y los rastreadores volvían a llenar la caché de las ~100.000 notas). Un borrador o una nota en

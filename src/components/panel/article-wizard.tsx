@@ -97,6 +97,7 @@ import { aplicarTipo, encodeSpec, renderChartSvg, TIPOS_GRAFICA, type ChartSpec,
 import { InteractiveChart } from "@/components/interactive-chart";
 import { auditArticle, SEO_MINIMO_PUBLICAR, scoreLabel, type AuditItem, type AuditResult } from "@/lib/seo-audit";
 import { ESTADO_LABEL as STATUS_LABEL } from "@/lib/estados";
+import { esSeccionDeOpinion } from "@/lib/ubicacion-nota";
 
 // Opción de un selector: id y nombre.
 type Option = { id: string; name: string };
@@ -164,6 +165,7 @@ export function ArticleWizard({
   canPublish = false,
   canPortada = false,
   esColumnaDestacada = false,
+  portadaVencida = false,
   estilo = "sin",
   estiloInfo = null,
   escritores = [],
@@ -199,6 +201,8 @@ export function ArticleWizard({
   canPortada?: boolean;
   /** Esta nota es hoy la «Columna destacada» de la portada. */
   esColumnaDestacada?: boolean;
+  /** La nota se publicó hace más de 3 días: ya no puede ir de principal ni segunda (la portada no lo respetaría). */
+  portadaVencida?: boolean;
   /** Estilo de escritura de la persona: «activo» (la IA lo usa), «apagado» (lo tiene pero lo desactivó) o «sin» (aún no lo carga). */
   estilo?: EstadoEstilo;
   /** Datos del diagnóstico de estilo (fecha, notas, palabras) para el aviso del paso 1. */
@@ -350,6 +354,9 @@ export function ArticleWizard({
   const [tags, setTags] = useState<string[]>(initial?.tags ?? []);
   const [tagDraft, setTagDraft] = useState("");
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? pieza?.categoryId ?? "");
+  // ¿La sección elegida es de opinión (Opinión o sus subsecciones)? Solo esas notas pueden ir en el recuadro «Columna destacada».
+  const catElegida = categories.find((c) => c.id === categoryId);
+  const esOpinion = esSeccionDeOpinion(catElegida?.slug, categories.find((c) => c.id === catElegida?.parentId)?.slug);
   const [region, setRegion] = useState(initial?.region ?? "");
   // Otras secciones donde también aparece la nota (direcciones).
   const [otras, setOtras] = useState<string[]>(initial?.otras ?? []);
@@ -407,9 +414,13 @@ export function ArticleWizard({
   // Portada del sitio: «none» = sin destacar, «0» = principal, «1» = segunda; «keep» = ocupa otro lugar fijado desde el editor de portada.
   const [portadaPos, setPortadaPos] = useState<"none" | "0" | "1" | "keep">(() => {
     const p = initial?.homePosition;
-    return p == null ? "none" : p === 0 ? "0" : p === 1 ? "1" : "keep";
+    return p === 0 ? "0" : p === 1 ? "1" : "none";
   });
   const [columnaDest, setColumnaDest] = useState(esColumnaDestacada);
+  // Solo se manda al guardar lo que la persona cambió en esta pantalla: así guardar una nota no deshace lo que otra persona (o el editor de
+  // portada) cambió después de abrirla, ni devuelve arriba a una nota que ya había bajado.
+  const [portadaTocada, setPortadaTocada] = useState(false);
+  const [columnaTocada, setColumnaTocada] = useState(false);
   const [cover, setCover] = useState(initial?.coverImageUrl ?? "");
   const [coverAlt, setCoverAlt] = useState(initial?.coverImageAlt ?? "");
   // Crédito de la foto («Foto: Nombre / Medio»): toda foto nueva lo lleva.
@@ -1178,8 +1189,8 @@ export function ArticleWizard({
       <input type="hidden" name="metaDescription" value={metaDescription} />
       <input type="hidden" name="isBreaking" value={breaking ? "1" : "0"} />
       <input type="hidden" name="isLive" value={live ? "1" : "0"} />
-      <input type="hidden" name="portadaPos" value={canPortada ? portadaPos : "keep"} />
-      <input type="hidden" name="columnaDestacada" value={canPortada ? (columnaDest ? "si" : "no") : "keep"} />
+      <input type="hidden" name="portadaPos" value={canPortada && portadaTocada ? portadaPos : "keep"} />
+      <input type="hidden" name="columnaDestacada" value={canPortada && columnaTocada ? (columnaDest ? "si" : "no") : "keep"} />
       <input type="hidden" name="enviarA" value={puedeEnviarEditor ? enviarA : ""} />
       <input type="hidden" name="mensajeEditor" value={puedeEnviarEditor && enviarA ? mensajeEditor : ""} />
       <input type="hidden" name="proposito" value={puedeEnviarEditor && enviarA ? proposito : ""} />
@@ -1737,7 +1748,7 @@ export function ArticleWizard({
                 <>
                   
                   {/* 3 · Lugar en la portada del sitio (solo con permiso «portada»). */}
-              <TarjetaDecision n={2} titulo="¿Va destacada en la portada?" ayuda={canPortada ? (portadaPos === "0" ? "Será la nota grande de arriba." : portadaPos === "1" ? "Irá junto a la principal." : portadaPos === "keep" ? "Ya tiene un lugar fijado; se conserva." : "Normal: entra a la portada por fecha, como cualquier nota.") : "Tu cuenta no ubica notas en la portada: un editor lo hace al publicar."}>
+              <TarjetaDecision n={2} titulo="¿Va destacada en la portada?" ayuda={!canPortada ? "Tu cuenta no ubica notas en la portada: un editor lo hace al publicar." : portadaVencida ? "Esta nota tiene más de 3 días publicada: la portada la muestra por fecha y ya no puede ir de principal ni segunda." : portadaPos === "0" ? (status === "publicado" ? "Es la nota grande de arriba (durante 3 días desde que se publicó)." : "Será la nota grande de arriba cuando se publique; hasta entonces la principal de hoy no se mueve.") : portadaPos === "1" ? (status === "publicado" ? "Va junto a la principal (durante 3 días desde que se publicó)." : "Irá junto a la principal cuando se publique.") : "Normal: entra a la portada por fecha, como cualquier nota."}>
                 {canPortada && (
                   <div id="pt-sitio" role="radiogroup" aria-label="Lugar en la portada del sitio" className="grid w-full grid-cols-3 gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)]/60 p-1">
                     {([
@@ -1745,19 +1756,19 @@ export function ArticleWizard({
                       ["0", "Principal", "Principal", "La nota grande de arriba."],
                       ["1", "Segunda", "Segunda", "Junto a la principal."],
                     ] as const).map(([v, , t, d]) => (
-                      <button key={v} type="button" role="radio" aria-checked={portadaPos === v} title={d} onClick={() => setPortadaPos(v)}
-                        className={`rounded-full px-2 py-1.5 text-center text-sm font-medium transition ${portadaPos === v ? "bg-[var(--accent)] text-[var(--accent-fg,#fff)] shadow-sm" : "text-[var(--fg-muted)] hover:text-[var(--fg)]"}`}>
+                      <button key={v} type="button" role="radio" aria-checked={portadaPos === v} title={d} disabled={portadaVencida && v !== "none"} onClick={() => { setPortadaPos(v); setPortadaTocada(true); }}
+                        className={`rounded-full px-2 py-1.5 text-center text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${portadaPos === v ? "bg-[var(--accent)] text-[var(--accent-fg,#fff)] shadow-sm" : "text-[var(--fg-muted)] hover:text-[var(--fg)]"}`}>
                         {t}
                       </button>
                     ))}
                   </div>
                 )}
               </TarjetaDecision>
-              {canPortada && (
+              {canPortada && (esOpinion || esColumnaDestacada) && (
                 <TarjetaDecision n={3} titulo="¿Es la columna destacada?" ayuda={columnaDest ? "Saldrá en «Columna destacada» (arriba de «Lo más leído»), en lugar de la que está hoy. Al guardar o publicar." : "Opcional: ponla en el recuadro «Columna destacada» de la portada, en lugar de la actual."}>
                   <div role="radiogroup" aria-label="Columna destacada" className="grid w-full grid-cols-2 gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)]/60 p-1">
                     {([[false, "No"], [true, "Sí, destacarla"]] as const).map(([v, t]) => (
-                      <button key={t} type="button" role="radio" aria-checked={columnaDest === v} onClick={() => setColumnaDest(v)}
+                      <button key={t} type="button" role="radio" aria-checked={columnaDest === v} onClick={() => { setColumnaDest(v); setColumnaTocada(true); }}
                         className={`rounded-full px-2 py-1.5 text-center text-sm font-medium transition ${columnaDest === v ? "bg-[var(--accent)] text-[var(--accent-fg,#fff)] shadow-sm" : "text-[var(--fg-muted)] hover:text-[var(--fg)]"}`}>
                         {t}
                       </button>

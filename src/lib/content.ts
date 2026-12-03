@@ -15,7 +15,7 @@ import {
   type HomeStyle,
 } from "@/db/schema";
 import { DEFAULT_HOME_LAYOUT } from "@/lib/home-layout";
-import { posicionesDePortada, type PosicionPortada } from "@/lib/ubicacion-nota";
+import { DIAS_FIJADA_PORTADA, posicionesDePortada, type PosicionPortada } from "@/lib/ubicacion-nota";
 import { getPreviewDraft } from "@/lib/preview-draft";
 import type { PortadaDraft } from "@/lib/portada-draft";
 import { cachear, TAG_CONTENIDO, TAG_MENU, TAG_SITIO, TTL_LARGO } from "@/lib/data-cache";
@@ -118,7 +118,7 @@ export async function getRecentArticles(limit = 12): Promise<ArticleListItem[]> 
 const ordenPortada = [
   // Lo que un editor fijó como «Principal» (0) o «Segunda» (1) en el editor de notas va primero, pero solo mientras la nota es reciente (3 días): una nota vieja
   // no se queda arriba para siempre. Lo demás, por última hora y fecha.
-  sql`case when ${articles.homePosition} in (0, 1) and ${articles.publishedAt} > now() - interval '3 days' then ${articles.homePosition} end asc nulls last`,
+  sql`case when ${articles.homePosition} in (0, 1) and ${articles.publishedAt} > now() - make_interval(days => ${DIAS_FIJADA_PORTADA}) then ${articles.homePosition} end asc nulls last`,
   desc(articles.isBreaking),
   desc(articles.publishedAt),
 ] as const;

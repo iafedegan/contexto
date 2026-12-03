@@ -16,6 +16,7 @@ import { versionAlCambiarDeManos } from "@/lib/versiones-notas";
 import { redirects } from "@/db/schema";
 import { autorDeUsuario } from "@/lib/user-authors";
 import { invalidarCache, TAG_CONTENIDO } from "@/lib/data-cache";
+import { portadaVencida } from "@/lib/ubicacion-nota";
 
 /**
  * Operaciones sobre notas SIN sesión de navegador ni permisos propios: quien las llama (las acciones del panel o el
@@ -336,7 +337,7 @@ export async function asegurarRutaDeColumna(articleId: string) {
 // Publica una nota ya autorizada: cambia el estado, recalcula su embedding, revalida el sitio y avisa si es de última hora.
 export async function publicarCore(articleId: string) {
   // Una nota que ya está publicada se actualiza sin volver a exigirle los requisitos; las demás los cumplen o no salen.
-  const [actual] = await db.select({ status: articles.status }).from(articles).where(eq(articles.id, articleId)).limit(1);
+  const [actual] = await db.select({ status: articles.status, pos: articles.homePosition }).from(articles).where(eq(articles.id, articleId)).limit(1);
   if (actual?.status !== "publicado") await exigirRequisitosDePublicacion(articleId);
   await db
     .update(articles)
@@ -344,6 +345,9 @@ export async function publicarCore(articleId: string) {
     .where(eq(articles.id, articleId));
   await limpiarSufijosDeDirecciones([articleId]).catch(() => []);
   await asegurarRutaDeColumna(articleId);
+  // Elegida como principal o segunda cuando era borrador: al salir toma ese lugar y corre a las demás (antes no las movió, ver `ubicarEnPortadaCore`).
+  // Solo la primera vez: volver a guardar una nota ya publicada no vuelve a correr a nadie.
+  if (actual?.status !== "publicado" && (actual?.pos === 0 || actual?.pos === 1)) await correrLugaresDePortada(articleId, actual.pos);
   await reindexarNota(articleId);
   await revalidarNota(articleId);
   emitir("nota.publicada", { ids: [articleId] });
@@ -402,21 +406,49 @@ export async function distintivosCore(articleId: string, d: { isBreaking?: boole
 }
 
 /**
- * Fija la nota en la portada (0 = principal, 1 = secundaria) o la suelta (null). Las ya fijadas desde esa
- * posición se corren un lugar, igual que al arrastrar en /panel/portada.
+ * Fija la nota en la portada (0 = principal, 1 = secundaria) o la suelta (null), con las mismas reglas que el editor de notas
+ * (`ubicarEnPortadaCore`: un borrador no mueve a nadie hasta publicarse; una nota vencida no se fija) y renueva la portada si algo cambió.
+ * La usa el bot de Telegram.
  */
 export async function fijarPortadaCore(articleId: string, posicion: number | null) {
-  if (posicion === null) {
-    await db.update(articles).set({ homePosition: null, homeStyle: null }).where(eq(articles.id, articleId));
-  } else {
-    await db.update(articles).set({ homePosition: sql`${articles.homePosition} + 1` })
-      .where(and(isNotNull(articles.homePosition), gte(articles.homePosition, posicion), ne(articles.id, articleId)));
-    await db.update(articles).set({ homePosition: posicion }).where(eq(articles.id, articleId));
-  }
+  const r = await ubicarEnPortadaCore(articleId, posicion === 0 || posicion === 1 ? posicion : null);
+  if (r === "igual" || r === "vencida") return r;
   invalidarCache();
   revalidatePath("/");
   revalidatePath("/panel/portada");
   await revalidarNota(articleId);
+  return r;
+}
+
+/** Da a la nota el lugar `posicion` (o la suelta con null) corriendo un lugar a las que estaban desde ahí. Solo la base: sin caché. */
+export async function correrLugaresDePortada(articleId: string, posicion: number | null) {
+  if (posicion === null) {
+    await db.update(articles).set({ homePosition: null, homeStyle: null }).where(eq(articles.id, articleId));
+    return;
+  }
+  await db.update(articles).set({ homePosition: sql`${articles.homePosition} + 1` })
+    .where(and(isNotNull(articles.homePosition), gte(articles.homePosition, posicion), ne(articles.id, articleId)));
+  await db.update(articles).set({ homePosition: posicion }).where(eq(articles.id, articleId));
+}
+
+/**
+ * Lugar en la portada elegido en el editor de la nota («Sin destacar», «Principal», «Segunda»). Solo la base (quien llama renueva la caché):
+ *  - una nota con más de `DIAS_FIJADA_PORTADA` días publicada ya no puede ir de principal ni segunda (la portada no lo respetaría): «vencida»;
+ *  - una nota que todavía no está publicada guarda el lugar SIN mover a las demás: la principal de hoy sigue arriba hasta que esta salga
+ *    (al publicarse, `publicarCore` la acomoda): «guardada»;
+ *  - una publicada toma el lugar y corre a las demás: «aplicada».
+ */
+export async function ubicarEnPortadaCore(articleId: string, quiere: 0 | 1 | null): Promise<"igual" | "vencida" | "guardada" | "aplicada"> {
+  const [a] = await db.select({ pos: articles.homePosition, status: articles.status, publishedAt: articles.publishedAt }).from(articles).where(eq(articles.id, articleId)).limit(1);
+  if (!a) return "igual";
+  if (quiere !== null && portadaVencida(a.publishedAt)) return "vencida";
+  if ((a.pos ?? null) === quiere) return "igual";
+  if (a.status !== "publicado") {
+    await db.update(articles).set({ homePosition: quiere }).where(eq(articles.id, articleId));
+    return "guardada";
+  }
+  await correrLugaresDePortada(articleId, quiere);
+  return "aplicada";
 }
 
 /** Dirección actual de una nota, tal como la ven los lectores. */

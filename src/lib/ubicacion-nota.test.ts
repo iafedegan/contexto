@@ -62,3 +62,26 @@ test("una subsección trae la sección de la que cuelga", () => {
   assert.deepEqual(u.seccion, { slug: "porcicola", nombre: "Porcícola", padre: { slug: "sistemas-pecuarios", nombre: "Sistemas pecuarios" } });
   assert.equal(u.enVivo, true);
 });
+
+test("portadaVencida y lugarEnPortada: «Principal» y «Segunda» solo cuentan los 3 días siguientes a la publicación", async () => {
+  const { portadaVencida, lugarEnPortada } = await import("./ubicacion-nota");
+  const ahora = Date.parse("2026-12-03T12:00:00Z");
+  const hace = (dias: number) => new Date(ahora - dias * 86_400_000);
+  assert.equal(portadaVencida(null, ahora), false, "una nota sin publicar todavía no tiene plazo");
+  assert.equal(portadaVencida(hace(2), ahora), false);
+  assert.equal(portadaVencida(hace(4), ahora), true);
+  assert.equal(lugarEnPortada(0, hace(1), ahora), 0);
+  assert.equal(lugarEnPortada(1, null, ahora), 1);
+  assert.equal(lugarEnPortada(0, hace(14), ahora), null, "un principal vencido ya no manda");
+  assert.equal(lugarEnPortada(7, hace(1), ahora), null, "el orden del editor de portada no fija principal ni segunda");
+  assert.equal(lugarEnPortada(null, hace(1), ahora), null);
+});
+
+test("esSeccionDeOpinion: Opinión y sus subsecciones; las noticias no", async () => {
+  const { esSeccionDeOpinion } = await import("./ubicacion-nota");
+  assert.equal(esSeccionDeOpinion("opinion"), true);
+  assert.equal(esSeccionDeOpinion("columnistas", "opinion"), true);
+  assert.equal(esSeccionDeOpinion("otra-sub", "opinion"), true);
+  assert.equal(esSeccionDeOpinion("equino", "sistemas-pecuarios"), false);
+  assert.equal(esSeccionDeOpinion(null, null), false);
+});

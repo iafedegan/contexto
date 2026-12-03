@@ -1,7 +1,8 @@
 import "server-only";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
+import { eq, sql } from "drizzle-orm";
+import { db, rowsOf } from "@/db";
 import { siteSettings } from "@/db/schema";
+import { esSeccionDeOpinion } from "@/lib/ubicacion-nota";
 
 /**
  * La columna que la portada muestra como «Columna destacada». Se anota en `site_settings` (sin migración): `{ articleId }`.
@@ -22,4 +23,12 @@ export async function fijarColumnaDestacada(articleId: string, activa: boolean):
   } else if ((await columnaDestacadaId()) === articleId) {
     await db.delete(siteSettings).where(eq(siteSettings.key, COLUMNA_KEY));
   }
+}
+
+/** ¿La nota es de una sección de opinión (Opinión o sus subsecciones)? Solo esas pueden ser la columna destacada de la portada. */
+export async function esNotaDeOpinion(articleId: string): Promise<boolean> {
+  const [f] = rowsOf<{ seccion: string | null; madre: string | null }>(
+    await db.execute(sql`select c.slug seccion, p.slug madre from articles a left join categories c on c.id = a.category_id left join categories p on p.id = c.parent_id where a.id = ${articleId} limit 1`),
+  );
+  return esSeccionDeOpinion(f?.seccion, f?.madre);
 }
