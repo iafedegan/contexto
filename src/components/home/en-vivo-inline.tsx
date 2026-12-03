@@ -1,34 +1,61 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Play } from "lucide-react";
+import { trasLaCarga } from "@/components/diferido";
 
 /**
  * Video de la transmisión en la portada. Primero sale la portada del video en alta definición (maxresdefault, 1280×720; si el video no la
- * tiene cae a hqdefault) con su play, así el LCP no espera a YouTube; en cuanto la página carga se monta el reproductor y arranca solo, sin
- * sonido (los navegadores no dejan arrancar con sonido sin que la persona toque la página). Llena el ancho que le da su contenedor (EnVivoBlock lo limita al 60 % del alto de la pantalla, siempre 16:9); YouTube sirve HD.
+ * tiene cae a hqdefault) con su play, así el LCP no espera a YouTube. El reproductor (≈ 1,4 MB de YouTube más el video) se monta cuando la
+ * página terminó de cargar y el video está a la vista, y arranca solo, sin sonido (los navegadores no dejan arrancar con sonido sin que la
+ * persona toque la página). En el celular, con «ahorro de datos» o con una conexión lenta no arranca solo: queda la portada con su play y
+ * el toque lleva a /en-vivo (en un teléfono ese peso retrasaba todo lo demás de la portada). Llena el ancho que le da su contenedor (EnVivoBlock lo limita al 60 % del alto de la pantalla, siempre 16:9); YouTube sirve HD.
  */
 export function EnVivoInline({ videoId, titulo }: { videoId: string; titulo: string }) {
   const [reproductor, setReproductor] = useState(false);
-  const [poster, setPoster] = useState(`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`);
+  // En pantallas grandes, la portada en HD (maxresdefault); si el video no la tiene, la de 480 px. En el celular siempre la de 480 px (~30 KB
+  // en vez de ~100 KB): debajo del botón de play no se nota y no le quita ancho de banda a la primera nota, que es el LCP en el teléfono.
+  const [hd, setHd] = useState(true);
+  const hq = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+
+  const marco = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setReproductor(true), 600);
-    return () => window.clearTimeout(t);
+    const red = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (window.matchMedia("(max-width: 767px)").matches || red?.saveData || /(^|-)2g|3g/.test(red?.effectiveType ?? "")) return;
+    let io: IntersectionObserver | undefined;
+    const cancelar = trasLaCarga(() => {
+      const el = marco.current;
+      if (!el) return;
+      io = new IntersectionObserver((e) => {
+        if (e.some((x) => x.isIntersecting)) {
+          io?.disconnect();
+          setReproductor(true);
+        }
+      }, { rootMargin: "200px" });
+      io.observe(el);
+    });
+    return () => {
+      cancelar();
+      io?.disconnect();
+    };
   }, []);
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-black">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={poster}
-        alt=""
-        onLoad={(e) => { if (e.currentTarget.naturalWidth <= 120) setPoster(`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`); }}
-        onError={() => setPoster(`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`)}
-        fetchPriority="high"
-        className="absolute inset-0 size-full object-cover"
-      />
+    <div ref={marco} className="relative aspect-video w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-black">
+      <picture>
+        {hd && <source media="(min-width: 768px)" srcSet={`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`} />}
+        <img
+          src={hq}
+          alt=""
+          // YouTube responde con una imagen de 120 px (y no con un error) cuando el video no tiene portada HD.
+          onLoad={(e) => { if (e.currentTarget.naturalWidth <= 120) setHd(false); }}
+          onError={() => setHd(false)}
+          fetchPriority="high"
+          className="absolute inset-0 size-full object-cover"
+        />
+      </picture>
       {!reproductor && (
         <span className="absolute inset-0 grid place-items-center bg-black/25">
           <span className="grid size-16 place-items-center rounded-full bg-[var(--danger)] text-white shadow-lg md:size-20">

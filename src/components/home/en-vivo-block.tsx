@@ -30,9 +30,9 @@ export function EnVivoBlock({ config, locale, laterales = [] }: { config: EnVivo
           // Junto al video, las notas miden lo mismo que él: la columna no suma alto (sus tarjetas van absolutas) y se reparte en partes iguales.
           <div className="relative min-w-0 flex-1 lg:self-stretch">
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:absolute lg:inset-0 lg:grid-cols-1 lg:grid-rows-2">
-              {laterales.map((a) => (
+              {laterales.map((a, i) => (
                 <Enlace key={a.slug} href={hrefNota(locale, a)} className="group relative block aspect-[16/10] min-h-0 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] lg:aspect-auto">
-                  <span className="absolute inset-0 block"><CardMedia src={a.coverImageUrl} alt={a.coverImageAlt ?? a.title} seed={a.slug} label={a.categoryName ?? a.title} ratio="h-full" sizes="(min-width: 1024px) 30vw, 100vw" /></span>
+                  <span className="absolute inset-0 block"><CardMedia src={a.coverImageUrl} alt={a.coverImageAlt ?? a.title} seed={a.slug} label={a.categoryName ?? a.title} ratio="h-full" sizes="(min-width: 1024px) 30vw, 100vw" priority={i === 0} /></span>
                   <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/55 to-transparent p-4 pt-16 text-white">
                     {a.categoryName && <span className="block text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">{a.categoryName}</span>}
                     <span className="lx-display mt-1 line-clamp-3 block text-lg font-semibold leading-snug group-hover:underline xl:text-xl">{a.title}</span>

@@ -31,3 +31,18 @@ test("la descripción no pasa de 155 caracteres ni corta palabras", () => {
 test("textoInicialDelCuerpo convierte entidades numéricas", () => {
   assert.equal(textoInicialDelCuerpo("<p>Ca&#241;a &#x2013; pasto</p>"), "Caña – pasto");
 });
+
+test("NewsArticle: la firma del medio va como organización y la imagen lleva una versión de 1200 × 630", async () => {
+  const { newsArticleJsonLd, esFirmaDelMedio } = await import("./seo");
+  assert.equal(esFirmaDelMedio("CONtexto ganadero"), true);
+  assert.equal(esFirmaDelMedio("Redacción CONtexto"), true);
+  assert.equal(esFirmaDelMedio("Angie Barbosa"), false);
+  const base = { slug: "x", title: titulo, excerpt: "Resumen suficientemente largo para la prueba.", coverImageUrl: "https://ejemplo.com/a.jpg" };
+  const medio = newsArticleJsonLd({ ...base, authorName: "CONtexto ganadero", authorSlug: "contexto-ganadero" });
+  assert.equal((medio.author as { "@type": string })["@type"], "Organization");
+  const persona = newsArticleJsonLd({ ...base, authorName: "Angie Barbosa", authorSlug: "angie-barbosa" });
+  assert.equal((persona.author as { "@type": string })["@type"], "Person");
+  const imgs = medio.image as Array<{ width?: number }>;
+  assert.equal(imgs.length, 2);
+  assert.equal(imgs[1].width, 1200);
+});

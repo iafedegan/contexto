@@ -122,6 +122,9 @@ export function imagenParaCompartir(portada: string): string {
   return siteUrl(`/og-imagen?v=2&u=${encodeURIComponent(abs(portada))}`);
 }
 
+/** ¿La firma es la del propio medio (y no la de una persona)? */
+export const esFirmaDelMedio = (nombre: string) => /contexto\s*ganadero|^\s*redacci[oó]n\b|^\s*equipo\b/i.test(nombre);
+
 /** JSON-LD NewsArticle — verificable en Rich Results Test. */
 export function newsArticleJsonLd(a: ArticleLike) {
   const url = siteUrl(rutaDeNota(a));
@@ -131,8 +134,12 @@ export function newsArticleJsonLd(a: ArticleLike) {
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     headline: (a.metaTitle?.trim() || a.title).slice(0, 110),
     description: descripcionDeNota(a),
+    // La original y la versión de 1200 × 630 con sus medidas: Google pide al menos 1200 px de ancho para los resultados enriquecidos y Discover.
     image: a.coverImageUrl
-      ? [{ "@type": "ImageObject", url: abs(a.coverImageUrl), caption: a.coverImageAlt ?? a.title }]
+      ? [
+          { "@type": "ImageObject", url: abs(a.coverImageUrl), caption: a.coverImageAlt ?? a.title },
+          { "@type": "ImageObject", url: imagenParaCompartir(a.coverImageUrl), width: 1200, height: 630, caption: a.coverImageAlt ?? a.title },
+        ]
       : undefined,
     inLanguage: "es-CO",
     isAccessibleForFree: true,
@@ -142,9 +149,10 @@ export function newsArticleJsonLd(a: ArticleLike) {
     articleSection: a.categoryName ?? undefined,
     keywords: a.tags?.length ? a.tags.join(", ") : undefined,
     // La firma enlaza a su página de autor: señal de autoría (E-E-A-T) verificable por Google.
-    author: a.authorName
+    // Las notas firmadas «CONtexto ganadero» o «Redacción» son del medio, no de una persona: van como organización.
+    author: a.authorName && !esFirmaDelMedio(a.authorName)
       ? { "@type": "Person", name: a.authorName, ...(a.authorSlug ? { url: siteUrl(`/autor/${a.authorSlug}`) } : {}) }
-      : { "@type": "Organization", name: SITE_NAME },
+      : { "@type": "Organization", name: SITE_NAME, url: siteUrl("/") },
     publisher: {
       "@type": "Organization",
       name: SITE_NAME,

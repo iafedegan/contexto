@@ -11,24 +11,58 @@ import { Suspense, lazy, useEffect, useState, type ComponentType } from "react";
  * temprano (p. ej. `beforeinstallprompt`, que por eso mantiene su carga normal).
  */
 
+/**
+ * Llama a `f` cuando la página terminó de cargar y el navegador tiene un hueco libre (como mucho ~2,5 s después). Devuelve cómo cancelarlo.
+ * La usan también los anuncios y el video en vivo: así su peso (cientos de KB de Google y YouTube) no compite con el pintado del titular.
+ */
+export function trasLaCarga(f: () => void): () => void {
+  let idle: number | undefined;
+  let espera: ReturnType<typeof setTimeout> | undefined;
+  const activar = () => {
+    if ("requestIdleCallback" in window) idle = window.requestIdleCallback(() => f(), { timeout: 2500 });
+    else espera = setTimeout(f, 800);
+  };
+  if (document.readyState === "complete") activar();
+  else window.addEventListener("load", activar, { once: true });
+  return () => {
+    window.removeEventListener("load", activar);
+    if (idle !== undefined) window.cancelIdleCallback(idle);
+    if (espera !== undefined) clearTimeout(espera);
+  };
+}
+
+/**
+ * Llama a `f` en el primer gesto de quien lee (tocar, desplazar, teclear o mover el ratón) o, si no hay ninguno, `esperaMs` después de que la
+ * página cargó. Para lo que no hace falta mientras la persona mira el titular (anuncios, medición de terceros): así no compite con el pintado ni
+ * bloquea el procesador en esos primeros segundos, que es lo que miden el LCP y el INP. Devuelve cómo cancelarlo.
+ */
+export function alPrimerGesto(f: () => void, esperaMs = 10_000): () => void {
+  const eventos = ["pointerdown", "touchstart", "keydown", "scroll", "wheel", "mousemove"] as const;
+  let hecho = false;
+  let espera: ReturnType<typeof setTimeout> | undefined;
+  let cancelarCarga = () => {};
+  const quitar = () => {
+    eventos.forEach((e) => window.removeEventListener(e, ir));
+    if (espera !== undefined) clearTimeout(espera);
+    cancelarCarga();
+  };
+  function ir() {
+    if (hecho) return;
+    hecho = true;
+    quitar();
+    f();
+  }
+  eventos.forEach((e) => window.addEventListener(e, ir, { passive: true }));
+  cancelarCarga = trasLaCarga(() => {
+    espera = setTimeout(ir, esperaMs);
+  });
+  return quitar;
+}
+
 /** `true` cuando la página terminó de cargar y el navegador tiene un hueco libre (como mucho ~2,5 s después). */
-function useTrasLaCarga(): boolean {
+export function useTrasLaCarga(): boolean {
   const [listo, setListo] = useState(false);
-  useEffect(() => {
-    let idle: number | undefined;
-    let espera: ReturnType<typeof setTimeout> | undefined;
-    const activar = () => {
-      if ("requestIdleCallback" in window) idle = window.requestIdleCallback(() => setListo(true), { timeout: 2500 });
-      else espera = setTimeout(() => setListo(true), 800);
-    };
-    if (document.readyState === "complete") activar();
-    else window.addEventListener("load", activar, { once: true });
-    return () => {
-      window.removeEventListener("load", activar);
-      if (idle !== undefined) window.cancelIdleCallback(idle);
-      if (espera !== undefined) clearTimeout(espera);
-    };
-  }, []);
+  useEffect(() => trasLaCarga(() => setListo(true)), []);
   return listo;
 }
 

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { alPrimerGesto } from "@/components/diferido";
 import { GAM_RED, TAMANOS_GAM, nombreUnidadGam, prefijoGam, type UnidadGam } from "@/lib/gam";
 
 // Tipos mínimos de Google Publisher Tag (se carga por script).
@@ -158,8 +159,12 @@ export function GamSlot({ unidad, className, grupo, completo = false }: { unidad
       },
       { rootMargin: "300px" },
     );
-    io.observe(el);
+    // Ni siquiera el espacio de arriba de la nota (visible desde el inicio) pide Google antes del primer gesto de quien lee (o ~10 s después
+    // de cargar): gpt.js y el anuncio pesan ~500 KB y medio segundo de procesador, y en un celular retrasaban el pintado del titular (el LCP
+    // que mide Search Console). Al tocar o desplazar, el anuncio llega enseguida.
+    const cancelar = alPrimerGesto(() => io.observe(el));
     return () => {
+      cancelar();
       io.disconnect();
       if (grupo) quitar(grupo, id);
       window.googletag?.cmd?.push(() => {
