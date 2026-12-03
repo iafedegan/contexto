@@ -94,3 +94,11 @@ export function isBlockedBot(userAgent: string | null, env: Record<string, strin
   const bloqueados = [...AI_TRAINING_BOTS.map((b) => b.toLowerCase()), ...COPIADORES_DE_SITIOS, ...deEntorno(env.BOT_BLOCK_EXTRA)];
   return bloqueados.some((b) => ua.includes(b));
 }
+
+/**
+ * ¿Es un robot que ejecuta JavaScript (Googlebot, Bingbot, navegadores sin interfaz, auditorías)? Su visita NO es una lectura: al
+ * recorrer el archivo disparaban el contador de cada nota (una «lectura» por nota) e inflaban las cifras del panel. Solo para contar
+ * lecturas: no bloquea a nadie.
+ */
+export const ROBOT_QUE_RENDERIZA = /bot\/|\bbot\b|compatible;[^)]*bot|crawler|spider|slurp|headless|lighthouse|pagespeed|google-inspectiontool|googleother|bingpreview|facebookexternalhit|python|curl\/|wget|node-fetch|axios|go-http/i;
+export const esRobotLector = (userAgent: string | null | undefined) => !userAgent || ROBOT_QUE_RENDERIZA.test(userAgent);

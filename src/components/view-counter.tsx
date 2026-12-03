@@ -9,6 +9,8 @@ import { useEffect } from "react";
  */
 export function ViewCounter({ slug }: { slug: string }) {
   useEffect(() => {
+    // Navegadores automatizados (robots que ejecutan JavaScript, pruebas): no son lectores.
+    if (navigator.webdriver || /bot\/|\bbot\b|crawler|spider|headless|lighthouse/i.test(navigator.userAgent)) return;
     const clave = `visto:${slug}`;
     try {
       if (sessionStorage.getItem(clave)) return;

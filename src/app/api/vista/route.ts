@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { articles, articleViewsDaily } from "@/db/schema";
 import { clientIp, hit } from "@/lib/rate-limit";
+import { esRobotLector } from "@/lib/bots";
 import { clasificarFuente, registrarFuente } from "@/lib/view-sources";
 
 /**
@@ -33,6 +34,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
   if (!slug) return NextResponse.json({ ok: false }, { status: 400 });
+  // Un robot que ejecuta JavaScript (Googlebot recorriendo el archivo) no es un lector: no se cuenta.
+  if (esRobotLector(req.headers.get("user-agent"))) return NextResponse.json({ ok: true, contada: false });
 
   const ip = clientIp(req.headers);
   const [porNota, porIp] = await Promise.all([hit(`vista:${ip}:${slug}`, 1, 6 * 3600), hit(`vista:ip:${ip}`, 120, 3600)]);

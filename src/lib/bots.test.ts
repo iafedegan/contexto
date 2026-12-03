@@ -52,3 +52,21 @@ test("BOT_ALLOW_EXTRA y BOT_BLOCK_EXTRA permiten reaccionar sin desplegar códig
   assert.equal(isBlockedBot("BadBot/9.9", { BOT_BLOCK_EXTRA: "badbot, otro-malo" }), true);
   assert.equal(isBlockedBot(CHROME, { BOT_BLOCK_EXTRA: "ab" }), false, "fragmentos de menos de 3 letras se ignoran: evitan bloquear a todos por error");
 });
+
+import { esRobotLector } from "./bots";
+
+test("las lecturas de robots que ejecutan JavaScript no cuentan; las de personas sí", () => {
+  for (const ua of [
+    "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+    "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/140.0 Safari/537.36",
+    "",
+  ]) assert.equal(esRobotLector(ua), true, ua);
+  for (const ua of [
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+    "Mozilla/5.0 (Linux; Android 14; SM-A146M) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 12; CUBOT X50 Build/SP1A) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36",
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/480.0]",
+  ]) assert.equal(esRobotLector(ua), false, ua);
+});
