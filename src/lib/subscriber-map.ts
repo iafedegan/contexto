@@ -11,9 +11,6 @@ import type { SubscriberPoint } from "@/components/panel/subscriber-map";
 export async function subscriberPoints(): Promise<SubscriberPoint[]> {
   const rows = await db
     .select({
-      email: newsletterSubscribers.email,
-      firstName: newsletterSubscribers.firstName,
-      lastName: newsletterSubscribers.lastName,
       signupLat: newsletterSubscribers.signupLat,
       signupLon: newsletterSubscribers.signupLon,
       signupCity: newsletterSubscribers.signupCity,
@@ -31,14 +28,15 @@ export async function subscriberPoints(): Promise<SubscriberPoint[]> {
   const out: SubscriberPoint[] = [];
   for (const r of rows) {
     if (r.signupLat == null || r.signupLon == null) continue;
-    let lat = Number(r.signupLat);
-    let lon = Number(r.signupLon);
+    // A nivel de zona (~1 km): ni siquiera las altas antiguas con GPS muestran dónde vive alguien.
+    let lat = Math.round(Number(r.signupLat) * 100) / 100;
+    let lon = Math.round(Number(r.signupLon) * 100) / 100;
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
 
     const key = `${lat.toFixed(4)},${lon.toFixed(4)}`;
     const k = usados.get(key) ?? 0;
     usados.set(key, k + 1);
-    if (k > 0 && r.signupGeoSource !== "gps" && r.signupGeoSource !== "red") {
+    if (k > 0) {
       const ang = k * 2.4;
       const dist = 0.0022 * Math.sqrt(k);
       lat += dist * Math.sin(ang);
@@ -48,12 +46,10 @@ export async function subscriberPoints(): Promise<SubscriberPoint[]> {
     out.push({
       lat,
       lon,
-      name: `${r.firstName ?? ""} ${r.lastName ?? ""}`.trim() || null,
-      email: r.email,
       city: r.signupCity,
       country: r.signupCountry,
-      postal: r.signupPostal?.trim() || null,
-      neighborhood: r.neighborhood,
+      postal: null,
+      neighborhood: null,
       source: r.signupGeoSource === "gps" || r.signupGeoSource === "red" ? r.signupGeoSource : "ip",
       accuracy: r.signupGeoAccuracy === null ? null : Number(r.signupGeoAccuracy),
       date: r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : null,

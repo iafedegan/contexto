@@ -22,8 +22,7 @@ import { verifyHuman } from "@/lib/turnstile";
 import { sendConfirmationEmail } from "@/lib/newsletter/confirm";
 import { solicitarAlta } from "@/lib/newsletter/alta";
 import { sanitizarAudiencia } from "@/lib/newsletter/audiencia-tipos";
-import { reverseGeocode, sourceFromAccuracy, validAccuracy, validCoords } from "@/lib/geo-reverse";
-import { EMAIL_RE, fechaNacimientoValida } from "@/lib/validate";
+import { EMAIL_RE, esMayorDeEdad, fechaNacimientoValida } from "@/lib/validate";
 import { esUuid } from "@/lib/lectores-entrada";
 import { autorizarLectura, vincularVisitante } from "@/lib/lectores-suscriptor";
 import { marcarNavegadorSuscriptor } from "@/lib/suscriptor-navegador";
@@ -55,12 +54,21 @@ export async function suscribirBoletin(
   if (!EMAIL_RE.test(email)) {
     return { ok: false, message: es ? "Revisa la dirección de correo." : "Please check the email address." };
   }
+  // Autorización previa, expresa e informada para tratar los datos (Ley 1581 de 2012): sin la casilla marcada no se guarda nada. Toda alta
+  // posterior a este cambio la marcó (la confirmación por correo y la fecha de alta quedan como prueba).
+  if (formData.get("autorizacion") !== "on") {
+    return { ok: false, message: es ? "Para suscribirte debes aceptar la política de privacidad y autorizar el tratamiento de tus datos." : "To subscribe you must accept the privacy policy and authorise the processing of your data." };
+  }
 
   // Los datos completos solo los pide el formulario largo (/boletin); el
   // widget compacto de la barra lateral sigue siendo solo-correo.
   const firstName = String(formData.get("firstName") ?? "").trim().slice(0, 120) || null;
   const lastName = String(formData.get("lastName") ?? "").trim().slice(0, 120) || null;
   const birthDate = fechaNacimientoValida(String(formData.get("birthDate") ?? "").trim());
+  // El boletín es para mayores de edad: los datos de menores exigen la autorización de su representante legal.
+  if (birthDate && !esMayorDeEdad(birthDate)) {
+    return { ok: false, message: es ? "El boletín es solo para mayores de 18 años." : "The newsletter is only for people aged 18 or over." };
+  }
   const mobile = String(formData.get("mobile") ?? "").trim().slice(0, 40) || null;
   // Opcionales: la ciudad que escribe la persona y los temas que le interesan (solo los de la lista, para poder enviarle lo que le sirve).
   const city = String(formData.get("city") ?? "").replace(/\s+/g, " ").trim().slice(0, 80) || null;
@@ -72,28 +80,10 @@ export async function suscribirBoletin(
   const h = await headers();
   const signupCity = h.get("x-vercel-ip-city") ? decodeURIComponent(h.get("x-vercel-ip-city")!) : null;
   const signupCountry = h.get("x-vercel-ip-country");
-  const signupPostal = h.get("x-vercel-ip-postal-code") ? decodeURIComponent(h.get("x-vercel-ip-postal-code")!).slice(0, 20) : null;
-  let signupLat: string | null = h.get("x-vercel-ip-latitude");
-  let signupLon: string | null = h.get("x-vercel-ip-longitude");
-  let signupGeoSource: "ip" | "gps" | "red" = "ip";
-  let signupGeoAccuracy: string | null = null;
-  let neighborhood: string | null = null;
-  let postal = signupPostal;
-
-  // Ubicación precisa: solo si la persona la autorizó en el aviso del sitio.
-  // El navegador la saca del GPS o, en su defecto, de redes Wi-Fi y antenas;
-  // la precisión que informa decide cuál fue ("gps" o "red"). Reemplaza a la IP.
-  const g = validCoords(formData.get("geoLat"), formData.get("geoLon"));
-  if (g) {
-    const acc = validAccuracy(formData.get("geoAcc"));
-    signupLat = g.lat.toFixed(6);
-    signupLon = g.lon.toFixed(6);
-    signupGeoSource = sourceFromAccuracy(acc);
-    signupGeoAccuracy = acc === null ? null : String(acc);
-    const rev = await reverseGeocode(g.lat, g.lon);
-    neighborhood = rev.neighborhood;
-    postal = rev.postal ?? postal;
-  }
+  // Solo la ciudad aproximada de la conexión (centro de la ciudad, sin código postal ni barrio): lo que dice la autorización del formulario.
+  // Ya no se pide ni se guarda la ubicación precisa del dispositivo (GPS/Wi-Fi).
+  const signupLat: string | null = h.get("x-vercel-ip-latitude");
+  const signupLon: string | null = h.get("x-vercel-ip-longitude");
 
   try {
     // Un solo sitio decide qué pasa con la dirección (ver src/lib/newsletter/alta.ts): ya suscrita no cambia nada ni lo
@@ -104,10 +94,7 @@ export async function suscribirBoletin(
       lastName,
       birthDate,
       mobile,
-      signupPostal: postal,
-      neighborhood,
-      signupGeoSource,
-      signupGeoAccuracy,
+      signupGeoSource: "ip",
       signupIp: ip,
       signupCity,
       signupCountry,

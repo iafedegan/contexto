@@ -1,23 +1,19 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useActionState, useRef, useState, useSyncExternalStore } from "react";
 import { Turnstile } from "@/components/turnstile";
 import { Check, Loader2, Mail, TriangleAlert } from "lucide-react";
 import { suscribirBoletin, type BoletinState } from "@/app/acciones/boletin";
 import { t, type Locale } from "@/lib/i18n";
-import { GEO_EVENT, readGeo } from "@/lib/geo-consent";
 import { decidirMedicion, decisionMedicion, visitante } from "@/lib/medicion-cliente";
 import { TEMAS_INTERES } from "@/lib/newsletter/audiencia-tipos";
 
-// Se suscribe a los cambios de la ubicación compartida.
-const subscribeGeo = (cb: () => void) => {
-  window.addEventListener(GEO_EVENT, cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    window.removeEventListener(GEO_EVENT, cb);
-    window.removeEventListener("storage", cb);
-  };
+// Tope del campo de fecha de nacimiento: hoy hace 18 años (el servidor lo vuelve a comprobar con `esMayorDeEdad`).
+const fechaMaximaParaEdad = () => {
+  const h = new Date();
+  return new Date(Date.UTC(h.getUTCFullYear() - 18, h.getUTCMonth(), h.getUTCDate())).toISOString().slice(0, 10);
 };
+
 
 // Quien ya es suscriptor CONFIRMADO no ve el formulario: lo sabe la cookie `cg_sus`, que el sitio pone al confirmar el correo o al
 // llegar desde el enlace de un boletín, y quita al darse de baja (src/lib/suscriptor-navegador.ts). Llenar el formulario sin
@@ -51,16 +47,6 @@ export function NewsletterForm({ locale, compacto = false }: { locale: Locale; c
     setTodosLosTemas(marcar);
   };
   const suscrito = useSyncExternalStore(suscribirSuscrito, yaSuscrito, () => false);
-  // La ubicación la autoriza la persona en el aviso del sitio (cookie cg_loc).
-  const geoRaw = useSyncExternalStore(subscribeGeo, readGeo, () => null);
-  const geo = (() => {
-    try {
-      const g = geoRaw ? (JSON.parse(geoRaw) as { lat: number; lon: number; acc?: number }) : null;
-      return g && Number.isFinite(g.lat) && Number.isFinite(g.lon) ? g : null;
-    } catch {
-      return null;
-    }
-  })();
 
   if (suscrito && !state?.ok) return null;
   // Recién suscrito: solo el agradecimiento (con la instrucción de confirmar), sin volver a pedir los datos.
@@ -107,25 +93,23 @@ export function NewsletterForm({ locale, compacto = false }: { locale: Locale; c
             <div className="grid grid-cols-2 gap-2">
               <input
                 name="firstName"
-                required
                 autoComplete="given-name"
-                placeholder={locale === "en" ? "First name" : "Nombre"}
+                placeholder={locale === "en" ? "First name (optional)" : "Nombre (opcional)"}
                 className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-2)] px-3.5 py-2.5 text-[0.95rem] outline-none transition focus:border-[var(--accent)]"
               />
               <input
                 name="lastName"
-                required
                 autoComplete="family-name"
-                placeholder={locale === "en" ? "Last name" : "Apellidos"}
+                placeholder={locale === "en" ? "Last name (optional)" : "Apellidos (opcional)"}
                 className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-2)] px-3.5 py-2.5 text-[0.95rem] outline-none transition focus:border-[var(--accent)]"
               />
             </div>
             <label className="flex flex-col gap-1 text-xs text-[var(--fg-muted)]">
-              {locale === "en" ? "Date of birth" : "Fecha de nacimiento"}
+              {locale === "en" ? "Date of birth (optional, 18 or over)" : "Fecha de nacimiento (opcional, mayores de 18)"}
               <input
                 name="birthDate"
                 type="date"
-                required
+                max={fechaMaximaParaEdad()}
                 autoComplete="bday"
                 className="lx-date-input w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-2)] px-3.5 py-2.5 text-[0.95rem] text-[var(--fg)] outline-none transition [color-scheme:dark] focus:border-[var(--accent)]"
               />
@@ -133,9 +117,8 @@ export function NewsletterForm({ locale, compacto = false }: { locale: Locale; c
             <input
               name="mobile"
               type="tel"
-              required
               autoComplete="tel-national"
-              placeholder={locale === "en" ? "Mobile" : "Celular"}
+              placeholder={locale === "en" ? "Mobile (optional)" : "Celular (opcional)"}
               className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-2)] px-3.5 py-2.5 text-[0.95rem] outline-none transition focus:border-[var(--accent)]"
             />
             <input
@@ -168,13 +151,6 @@ export function NewsletterForm({ locale, compacto = false }: { locale: Locale; c
                 ))}
               </div>
             </fieldset>
-            {geo && (
-              <>
-                <input type="hidden" name="geoLat" value={geo.lat} />
-                <input type="hidden" name="geoLon" value={geo.lon} />
-                {geo.acc !== undefined && <input type="hidden" name="geoAcc" value={geo.acc} />}
-              </>
-            )}
           </>
         )}
 
@@ -190,6 +166,17 @@ export function NewsletterForm({ locale, compacto = false }: { locale: Locale; c
           placeholder={t(locale, "newsletter.email")}
           className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-2)] px-3.5 py-2.5 text-[0.95rem] outline-none transition focus:border-[var(--accent)]"
         />
+        {/* Autorización previa, expresa e informada (Ley 1581 de 2012): obligatoria; el servidor rechaza el alta sin ella. */}
+        <label className="flex items-start gap-2.5 text-xs leading-snug text-[var(--fg-muted)]">
+          <input type="checkbox" name="autorizacion" required className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
+          <span>
+            {locale === "en" ? (
+              <>I accept the <a href="/politica-de-privacidad" target="_blank" className="underline">privacy policy</a> and authorise FEDEGÁN to process my data (including the approximate city of my connection) to send me the newsletter and produce aggregate statistics. I am 18 or over.</>
+            ) : (
+              <>Acepto la <a href="/politica-de-privacidad" target="_blank" className="underline">política de privacidad</a> y autorizo a FEDEGÁN a tratar mis datos (incluida la ciudad aproximada de mi conexión) para enviarme el boletín y elaborar estadísticas agregadas. Soy mayor de 18 años.</>
+            )}
+          </span>
+        </label>
         <label className="flex items-start gap-2.5 text-xs leading-snug text-[var(--fg-muted)]">
           <input type="checkbox" name="lectura" className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
           <span>

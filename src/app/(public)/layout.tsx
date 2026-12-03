@@ -4,7 +4,7 @@
  * Lo único común es la medición: GA4 se carga aquí, así que queda fuera del
  * panel y de las vistas previas.
  */
-import { LocationConsentDiferido, MedicionConsentDiferido, ToroFlotanteDiferido } from "@/components/diferidos";
+import { MedicionConsentDiferido, ToroFlotanteDiferido } from "@/components/diferidos";
 import { InstalarApp } from "@/components/instalar-app";
 import { Ga4, Gtm } from "@/components/analytics-ga4";
 import { getGa4Id, getGtmId } from "@/lib/analytics-server";
@@ -32,7 +32,6 @@ export default async function PublicLayout({ children }: { children: React.React
       {/* Sin efecto en la composición: su código se pide cuando la página ya cargó (ver diferidos.tsx). */}
       <ToroFlotanteDiferido />
       <MedicionConsentDiferido />
-      <LocationConsentDiferido />
       <InstalarApp locale="es" variante="aviso" />
     </>
   );

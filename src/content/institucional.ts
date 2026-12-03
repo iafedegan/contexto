@@ -669,7 +669,8 @@ export const DOCUMENTOS: DocumentoInstitucional[] = [
             {
               tipo: "lista",
               items: [
-                "Boletín: tu correo electrónico (obligatorio) y, si decides darlos, nombre, apellido, celular y fecha de nacimiento. Con el alta se registran también la ciudad, el país y el código postal aproximados que se deducen de tu conexión y, solo si lo autorizas en el aviso de ubicación del sitio, la ubicación que comparte tu dispositivo, de la que se deduce el barrio.",
+                "Boletín: tu correo electrónico (obligatorio) y, si decides darlos, nombre, apellido, celular, fecha de nacimiento, la ciudad o municipio que escribas y los temas que te interesan. Con el alta se registran también la ciudad y el país aproximados que se deducen de tu conexión. No pedimos ni guardamos la ubicación precisa de tu dispositivo.",
+                "Para suscribirte debes marcar la casilla de autorización del formulario, que remite a esta política, y confirmar tu correo. El boletín es solo para mayores de 18 años: no aceptamos suscripciones de menores de edad.",
                 "Formularios de contacto y comerciales: nombre, correo, organización y el mensaje que decidas enviarnos.",
                 "Navegación: datos de uso agregados y seudonimizados con fines estadísticos y de mejora del portal.",
               ],
@@ -688,7 +689,7 @@ export const DOCUMENTOS: DocumentoInstitucional[] = [
             {
               tipo: "parrafo",
               texto:
-                "Los datos del boletín se usan para enviarte el boletín y para conocer, de forma agregada, de qué zonas y edades nos leen, con fines estadísticos y editoriales. No se venden ni se ceden a terceros distintos de los encargados del punto 5. Los datos de los formularios de contacto se usan solo para atender tu solicitud.",
+                "Los datos del boletín se usan para enviarte el boletín (y, si elegiste temas, lo que más te sirve) y para conocer, de forma agregada, de qué zonas y edades nos leen, con fines estadísticos y editoriales. En el panel interno las zonas se consultan sin nombre ni correo y a nivel de ciudad. No se venden ni se ceden a terceros distintos de los encargados del punto 5. Los datos de los formularios de contacto se usan solo para atender tu solicitud.",
             },
             {
               tipo: "lista",
@@ -772,7 +773,8 @@ export const DOCUMENTOS: DocumentoInstitucional[] = [
             {
               tipo: "lista",
               items: [
-                "Newsletter: your email address (required) and, if you choose to give them, first name, last name, mobile number and date of birth. On sign-up we also record the approximate city, country and postal code inferred from your connection and, only if you allow it in the site's location notice, the location your device shares, from which the neighbourhood is derived.",
+                "Newsletter: your email address (required) and, if you choose to give them, first name, last name, mobile number, date of birth, the city or town you type and the topics you care about. On sign-up we also record the approximate city and country inferred from your connection. We neither ask for nor store your device's precise location.",
+                "To subscribe you must tick the authorisation box in the form, which links to this policy, and confirm your email. The newsletter is only for people aged 18 or over: we do not accept subscriptions from minors.",
                 "Contact and commercial forms: name, email, organisation and the message you choose to send.",
                 "Browsing: aggregated, pseudonymised usage data for statistics and site improvement.",
               ],
@@ -790,7 +792,7 @@ export const DOCUMENTOS: DocumentoInstitucional[] = [
             {
               tipo: "parrafo",
               texto:
-                "Newsletter data is used to send you the newsletter and to understand, in aggregate, where and in which age groups our readers are, for statistical and editorial purposes. It is not sold or shared with anyone other than the processors in section 5. Contact-form data is used only to handle your request.",
+                "Newsletter data is used to send you the newsletter (and, if you chose topics, what is most useful to you) and to understand, in aggregate, where and in which age groups our readers are, for statistical and editorial purposes. In the internal panel, areas are viewed without names or emails and at city level. It is not sold or shared with anyone other than the processors in section 5. Contact-form data is used only to handle your request.",
             },
             {
               tipo: "lista",

@@ -4,12 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Crosshair, MapPin, MousePointerClick } from "lucide-react";
 import { escapeHtml as esc } from "@/lib/escape";
 
-// Punto del mapa: ubicación de un suscriptor.
+// Punto del mapa: la zona de una suscripción, sin nombre ni correo (la política de privacidad dice que la ubicación se usa de forma agregada).
 export type SubscriberPoint = {
   lat: number;
   lon: number;
-  name: string | null;
-  email: string;
   city: string | null;
   country: string | null;
   postal: string | null;
@@ -213,9 +211,6 @@ export function SubscriberMap({ points }: { points: SubscriberPoint[] }) {
     for (const p of lista.flatMap((c) => c.puntos)) {
       const o = ORIGENES.find((x) => x.id === p.source)!;
       // Radio de precisión (lo que informa el navegador) para GPS y Wi-Fi/antenas.
-      if (p.source !== "ip" && p.accuracy !== null && p.accuracy > 0) {
-        L.circle([p.lat, p.lon], { radius: p.accuracy, color: o.color, weight: 1, fillColor: o.color, fillOpacity: 0.08, interactive: false }).addTo(capa);
-      }
       L.circleMarker([p.lat, p.lon], {
         radius: p.source === "ip" ? 9 : 7,
         color: "#fff",
@@ -224,10 +219,8 @@ export function SubscriberMap({ points }: { points: SubscriberPoint[] }) {
         fillOpacity: p.source === "ip" ? 0.6 : 0.95,
       })
         .bindPopup(
-          `<div class="sm-n">${esc(p.name ?? p.email)}</div>` +
-            (p.name ? `<div class="sm-m">${esc(p.email)}</div>` : "") +
-            `<div>${esc(p.city ?? "Ciudad desconocida")}${p.country ? ", " + esc(p.country) : ""}${p.neighborhood ? ` · ${esc(p.neighborhood)}` : ""}${p.postal ? ` · C.P. ${esc(p.postal)}` : ""}</div>` +
-            `<div class="sm-o"><i style="background:${o.color}"></i>${esc(o.nombre)}${p.accuracy !== null && p.source !== "ip" ? ` · ±${p.accuracy} m` : ""}</div>` +
+          `<div class="sm-n">${esc(p.city ?? "Ciudad desconocida")}${p.country ? ", " + esc(p.country) : ""}</div>` +
+            `<div class="sm-o"><i style="background:${o.color}"></i>${esc(o.nombre)}</div>` +
             (p.date ? `<div class="sm-m">Alta: ${esc(p.date)}</div>` : ""),
           { className: "sm-popup" },
         )
