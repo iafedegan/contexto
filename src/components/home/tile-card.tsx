@@ -2,7 +2,6 @@
 
 import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import Image from "next/image";
-import { motion } from "framer-motion";
 import type { ArticleListItem } from "@/lib/content";
 import { homeStyleTitleCss } from "@/lib/home-style";
 import { cn, formatDate } from "@/lib/utils";
@@ -53,7 +52,7 @@ export function TileCard({
   const titleStyle = homeStyleTitleCss(a.homeStyle, size === "lg" ? 22 : 14.5, 1.28);
 
   return (
-    <motion.article data-bs-root={a.slug}
+    <article data-bs-root={a.slug}
       // Visible desde el HTML del servidor: una animación de entrada dejaba la
       // noticia invisible hasta cargar el JS (mala señal = portada en blanco).
       className={cn("group border border-[var(--rule)] bg-[var(--paper)] transition-colors duration-150", className)}
@@ -103,6 +102,6 @@ export function TileCard({
           </p>
         </div>
       </Wrapper>
-    </motion.article>
+    </article>
   );
 }

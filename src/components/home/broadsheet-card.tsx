@@ -2,7 +2,6 @@
 
 import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import Image from "next/image";
-import { motion } from "framer-motion";
 import type { ArticleListItem } from "@/lib/content";
 import { homeStyleImageBox, homeStyleTitleCss } from "@/lib/home-style";
 import { cn, formatDate } from "@/lib/utils";
@@ -15,11 +14,7 @@ type Variant = "lead" | "feature" | "compact";
 // Tamaño base del titular de cada variante.
 const BASE_PX: Record<Variant, number> = { lead: 46, feature: 22, compact: 17 };
 
-// Animación de entrada: aparece subiendo.
-const fadeUp = {
-  hidden: { opacity: 0, y: 18 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const } },
-};
+// Sin animación de entrada: con `initial={false}` la de Framer Motion nunca se veía, y la librería sumaba ~46 KB al celular.
 
 /**
  * Ficha de la plantilla Clásico ("broadsheet"): tipografía como protagonista,
@@ -52,11 +47,7 @@ export function BroadsheetCard({
 
   if (variant === "compact") {
     return (
-      <motion.article data-bs-root={a.slug}
-        variants={fadeUp}
-        initial={false}
-        whileInView="show"
-        viewport={{ once: true, margin: "-40px" }}
+      <article data-bs-root={a.slug}
         className={cn("group", className)}
       >
         <Wrapper {...wrapperProps} className="flex items-baseline gap-4 py-4">
@@ -73,16 +64,12 @@ export function BroadsheetCard({
             </h3>
           </div>
         </Wrapper>
-      </motion.article>
+      </article>
     );
   }
 
   return (
-    <motion.article data-bs-root={a.slug}
-      variants={fadeUp}
-      initial={false}
-      whileInView="show"
-      viewport={{ once: true, margin: "-60px" }}
+    <article data-bs-root={a.slug}
       className={cn("group", className)}
     >
       <Wrapper {...wrapperProps} className="block">
@@ -148,6 +135,6 @@ export function BroadsheetCard({
           {a.publishedAt ? <time dateTime={new Date(a.publishedAt).toISOString()}>{formatDate(a.publishedAt, INTL_LOCALE[locale])}</time> : null}
         </p>
       </Wrapper>
-    </motion.article>
+    </article>
   );
 }

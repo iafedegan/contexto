@@ -3,7 +3,6 @@
 import { useRef } from "react";
 import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import Image from "next/image";
-import { motion, useMotionTemplate, useSpring } from "framer-motion";
 import type { ArticleListItem } from "@/lib/content";
 import { homeStyleTitleCss } from "@/lib/home-style";
 import { cn, formatDate } from "@/lib/utils";
@@ -42,27 +41,24 @@ export function BentoTile({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const rotateX = useSpring(0, { stiffness: 300, damping: 25 });
-  const rotateY = useSpring(0, { stiffness: 300, damping: 25 });
-  const glowX = useSpring(50, { stiffness: 200, damping: 30 });
-  const glowY = useSpring(50, { stiffness: 200, damping: 30 });
-  const glow = useMotionTemplate`radial-gradient(280px circle at ${glowX}% ${glowY}%, rgba(255,255,255,0.14), transparent 65%)`;
 
-  // Inclina la tarjeta según la posición del cursor.
+  // Inclina la tarjeta según la posición del cursor y mueve el brillo con él. Variables CSS en el elemento (sin volver a pintar React) y
+  // una transición CSS en vez de los resortes de Framer Motion: el mismo efecto sin los ~46 KB de la librería en el celular.
   function handleMove(e: React.MouseEvent<HTMLDivElement>) {
-    const box = ref.current?.getBoundingClientRect();
-    if (!box) return;
+    const el = ref.current;
+    const box = el?.getBoundingClientRect();
+    if (!el || !box || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const px = (e.clientX - box.left) / box.width;
     const py = (e.clientY - box.top) / box.height;
-    rotateY.set((px - 0.5) * 10);
-    rotateX.set((0.5 - py) * 10);
-    glowX.set(px * 100);
-    glowY.set(py * 100);
+    el.style.setProperty("--ry", `${((px - 0.5) * 10).toFixed(2)}deg`);
+    el.style.setProperty("--rx", `${((0.5 - py) * 10).toFixed(2)}deg`);
+    el.style.setProperty("--gx", `${(px * 100).toFixed(1)}%`);
+    el.style.setProperty("--gy", `${(py * 100).toFixed(1)}%`);
   }
   // Devuelve la tarjeta a su posición al salir el cursor.
   function handleLeave() {
-    rotateX.set(0);
-    rotateY.set(0);
+    ref.current?.style.setProperty("--rx", "0deg");
+    ref.current?.style.setProperty("--ry", "0deg");
   }
 
   const Wrapper: React.ElementType = interactive ? Link : "div";
@@ -71,12 +67,12 @@ export function BentoTile({
   const titleStyle = homeStyleTitleCss(a.homeStyle, TITLE_PX[size], size === "xl" ? 1.05 : 1.2);
 
   return (
-    <motion.div
+    <div
       ref={ref}
       data-bs-root={a.slug}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
-      style={{ rotateX, rotateY, transformPerspective: 900 }}
+      style={{ transform: "perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))", transition: "transform 0.25s ease-out" }}
       className={cn("cg-reveal group relative", tilt === "left" && "sm:-rotate-1", tilt === "right" && "sm:rotate-1", className)}
     >
       <Wrapper
@@ -98,7 +94,7 @@ export function BentoTile({
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/25 to-black/5" />
-        <motion.div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ backgroundImage: glow }} aria-hidden />
+        <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ backgroundImage: "radial-gradient(280px circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,0.14), transparent 65%)" }} aria-hidden />
         <div className="pointer-events-none absolute inset-0 rounded-[1.75rem] opacity-0 shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.25)] transition-opacity duration-300 group-hover:opacity-100" aria-hidden />
 
         {a.categoryName && (
@@ -139,6 +135,6 @@ export function BentoTile({
           </p>
         </div>
       </Wrapper>
-    </motion.div>
+    </div>
   );
 }
