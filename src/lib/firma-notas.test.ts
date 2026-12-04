@@ -70,8 +70,8 @@ test("crear una firma: si el nombre ya existe (sin tildes ni mayúsculas) devuel
 test("la acción de crear firmas y los guardados usan la regla de firma", async () => {
   const { readFileSync } = await import("node:fs");
   const acciones = readFileSync("src/app/panel/(app)/articulos/actions.ts", "utf8");
-  assert.match(acciones, /const authorId = await firmaDeNota\(user, formData\.get\("authorId"\), id \|\| null\)/, "guardar pasa por la regla");
-  assert.match(acciones, /borrador\.authorId = await firmaDeNota\(user, borrador\.authorId, borrador\.id\)/, "el autoguardado también");
+  assert.match(acciones, /const authorId = await firmaDeNota\(user, formData\.get\("authorId"\), id \|\| null, await columnaDe\(categoryId, id\)\)/, "guardar pasa por la regla");
+  assert.match(acciones, /borrador\.authorId = await firmaDeNota\(user, borrador\.authorId, borrador\.id, await columnaDe\(borrador\.categoryId, borrador\.id\)\)/, "el autoguardado también");
   const i = acciones.indexOf("export async function crearAutor(");
   assert.ok(i >= 0);
   assert.match(acciones.slice(i), /user\.role !== "administrador"/, "solo un administrador crea firmas");

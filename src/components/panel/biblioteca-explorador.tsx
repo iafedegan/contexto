@@ -38,7 +38,7 @@ const fecha = (iso: string) => new Intl.DateTimeFormat("es-CO", { day: "numeric"
 const ROL: Record<string, string> = { redactor: "Redactor", editor: "Editor", disenador: "Diseñador" };
 const boton = "inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--border)] px-3 text-sm font-medium transition hover:border-[var(--accent)] disabled:opacity-50";
 
-export function BibliotecaExplorador({ modo, onElegir }: { modo: Modo; onElegir?: (a: ActivoInfo) => void }) {
+export function BibliotecaExplorador({ modo, onElegir, tipo = "imagen" }: { modo: Modo; onElegir?: (a: ActivoInfo) => void; /** Qué se puede elegir en el selector. */ tipo?: "imagen" | "video" }) {
   const [carpetas, setCarpetas] = useState<CarpetaInfo[]>([]);
   const [activos, setActivos] = useState<ActivoInfo[]>([]);
   const [gestiona, setGestiona] = useState(false);
@@ -135,7 +135,7 @@ export function BibliotecaExplorador({ modo, onElegir }: { modo: Modo; onElegir?
 
   async function subir(files: File[]) {
     const lista = files.filter((f) => f.type.startsWith("image/") || f.type.startsWith("video/"));
-    if (!lista.length) return setAviso("Elige imágenes (JPG, PNG, WebP, AVIF o GIF).");
+    if (!lista.length) return setAviso("Elige imágenes (JPG, PNG, WebP, AVIF o GIF) o videos (MP4 o WebM).");
     setAviso("");
     setSubida({ hechos: 0, total: lista.length });
     const subidos: { url: string; name: string; bytes: number }[] = [];
@@ -273,7 +273,7 @@ export function BibliotecaExplorador({ modo, onElegir }: { modo: Modo; onElegir?
               <button type="button" className="lx-btn" onClick={() => entrada.current?.click()} disabled={!!subida}>
                 {subida ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Upload size={16} aria-hidden />} Subir archivos
               </button>
-              <input ref={entrada} type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,image/gif" className="sr-only" tabIndex={-1} onChange={(e) => { void subir([...(e.target.files ?? [])]); e.target.value = ""; }} />
+              <input ref={entrada} type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/webm" className="sr-only" tabIndex={-1} onChange={(e) => { void subir([...(e.target.files ?? [])]); e.target.value = ""; }} />
             </>
           )}
         </div>
@@ -332,7 +332,10 @@ export function BibliotecaExplorador({ modo, onElegir }: { modo: Modo; onElegir?
                   // eslint-disable-next-line @next/next/no-img-element -- miniatura remota del bucket; no necesita optimización
                   <img src={a.url} alt={a.name} loading="lazy" className="aspect-[4/3] w-full rounded-[calc(var(--radius)*0.75)] bg-[var(--surface-2)] object-cover" />
                 ) : (
-                  <span className="grid aspect-[4/3] w-full place-items-center rounded-[calc(var(--radius)*0.75)] bg-[var(--surface-2)] text-xs text-[var(--fg-muted)]">Video</span>
+                  <span className="relative block">
+                    <video src={`${a.url}#t=0.1`} muted playsInline preload="metadata" aria-hidden className="pointer-events-none aspect-[4/3] w-full rounded-[calc(var(--radius)*0.75)] bg-black object-cover" />
+                    <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/65 px-2 py-0.5 text-xs font-medium text-white">Video</span>
+                  </span>
                 )}
                 <span className="mt-1.5 block truncate text-sm font-medium">{a.name}</span>
                 <span className="block truncate text-xs text-[var(--fg-muted)]">{busqueda && a.carpeta ? `${a.carpeta} · ` : ""}{fecha(a.createdAt)}{a.bytes ? ` · ${peso(a.bytes)}` : ""}</span>
@@ -341,7 +344,7 @@ export function BibliotecaExplorador({ modo, onElegir }: { modo: Modo; onElegir?
             return (
               <li key={a.id} className={`group/a relative rounded-[var(--radius)] border p-2 ${marcado ? "border-[var(--accent)]" : "border-[var(--border)]"}`}>
                 {modo === "selector" ? (
-                  <button type="button" disabled={!imagen} onClick={() => onElegir?.(a)} className="block w-full text-left disabled:opacity-50" aria-label={`Usar ${a.name}`}>{cuerpo}</button>
+                  <button type="button" disabled={a.kind !== tipo} onClick={() => onElegir?.(a)} className="block w-full text-left disabled:opacity-50" aria-label={`Usar ${a.name}`}>{cuerpo}</button>
                 ) : (
                   <>
                     <a href={a.url} target="_blank" rel="noreferrer" className="block">{cuerpo}</a>

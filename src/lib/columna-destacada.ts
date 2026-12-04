@@ -32,3 +32,12 @@ export async function esNotaDeOpinion(articleId: string): Promise<boolean> {
   );
   return esSeccionDeOpinion(f?.seccion, f?.madre);
 }
+
+/** ¿La sección con ese id es de opinión? Sin sección, no. */
+export async function esCategoriaDeOpinion(categoryId: string | null | undefined): Promise<boolean> {
+  if (!categoryId) return false;
+  const [f] = rowsOf<{ seccion: string | null; madre: string | null }>(
+    await db.execute(sql`select c.slug seccion, p.slug madre from categories c left join categories p on p.id = c.parent_id where c.id = ${categoryId} limit 1`),
+  );
+  return esSeccionDeOpinion(f?.seccion, f?.madre);
+}

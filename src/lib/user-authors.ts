@@ -71,13 +71,30 @@ const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, 
  * Con qué ficha de autor se firma una nota al guardarla. La firma es de quien escribe, salvo que quien guarda sea ADMINISTRADOR: él puede
  * firmar por otra persona (la ficha que pida, si existe). Cualquier otro rol conserva la firma que la nota ya tiene (o la suya si es nueva):
  * lo que llegue del formulario no vale, porque se puede falsear.
+ *
+ * En una columna de OPINIÓN (`opinion`) la firma nunca se pone sola: queda vacía hasta que un editor o administrador elija al columnista. Si la
+ * nota ya era de opinión (`eraOpinion`), se conserva la que tenga cuando quien guarda no puede elegirla o no la envía.
  */
-export async function firmaDeNota(user: { id: string; role: string }, pedida: unknown, notaId?: string | null): Promise<string | null> {
+export async function firmaDeNota(user: { id: string; role: string }, pedida: unknown, notaId?: string | null, columna?: { opinion: boolean; eraOpinion: boolean }): Promise<string | null> {
   const propia = await autorDeUsuario(user.id);
   let actual: string | null = null;
+  let enElSitio = false;
   if (notaId) {
-    const [r] = await db.select({ a: articles.authorId }).from(articles).where(eq(articles.id, notaId)).limit(1);
+    const [r] = await db.select({ a: articles.authorId, s: articles.status }).from(articles).where(eq(articles.id, notaId)).limit(1);
     actual = r?.a ?? null;
+    enElSitio = r?.s === "publicado" || r?.s === "programado";
+  }
+  if (columna?.opinion) {
+    const puedeElegir = user.role === "administrador" || user.role === "editor";
+    const id = typeof pedida === "string" ? pedida.trim() : null;
+    if (puedeElegir && id && UUID.test(id)) {
+      const [a] = await db.select({ id: authors.id }).from(authors).where(eq(authors.id, id)).limit(1);
+      if (a) return a.id;
+    }
+    // Una columna que ya salió (o está programada) nunca se queda sin firma.
+    if (enElSitio) return actual;
+    if (puedeElegir && id !== null) return null;
+    return columna.eraOpinion ? actual : null;
   }
   if (user.role !== "administrador") return notaId ? (actual ?? propia) : propia;
   const id = typeof pedida === "string" ? pedida.trim() : "";

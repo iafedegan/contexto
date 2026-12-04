@@ -16,6 +16,7 @@ import { versionAlCambiarDeManos } from "@/lib/versiones-notas";
 import { redirects } from "@/db/schema";
 import { autorDeUsuario } from "@/lib/user-authors";
 import { invalidarCache, TAG_CONTENIDO } from "@/lib/data-cache";
+import { esCategoriaDeOpinion, esNotaDeOpinion } from "@/lib/columna-destacada";
 import { portadaVencida } from "@/lib/ubicacion-nota";
 
 /**
@@ -60,12 +61,15 @@ export async function direccionSigueAlTitulo(articleId: string, tituloNuevo: str
 export async function guardarBorradorCore(userId: string, input: BorradorInput): Promise<GuardadoResult> {
   const title = input.title.trim();
   if (title.length < 5) return { ok: false, skipped: true };
+  // En opinión la firma no se pone sola: vacía hasta elegir al columnista (y sin tocar la que haya si no se indicó ninguna).
+  const opinion = await esCategoriaDeOpinion(input.categoryId);
+  const authorId = input.authorId || (opinion ? (input.id && input.authorId === undefined ? undefined : null) : await autorDeUsuario(userId));
   const values = {
     title,
     excerpt: input.excerpt.trim(),
     body: sanitizeArticleHtml(input.body ?? ""),
     categoryId: input.categoryId || null,
-    authorId: input.authorId || (await autorDeUsuario(userId)),
+    authorId,
     coverImageUrl: input.coverImageUrl?.trim() || null,
     coverImageAlt: input.coverImageAlt?.trim() || null,
     ...(input.coverImageCaption !== undefined ? { coverImageCaption: input.coverImageCaption?.trim().slice(0, 300) || null } : {}),
@@ -241,7 +245,9 @@ export const revalidarNota = (articleId: string) => revalidarNotas([articleId]);
 export async function aprobarBorradorCore(userId: string, draftId: string): Promise<string> {
   // Se resuelve ANTES de abrir la transacción: dentro de ella no debe usarse otra conexión (en PGlite, la de desarrollo,
   // una consulta ajena a la transacción espera a que esta termine y nunca terminaría).
-  const authorId = await autorDeUsuario(userId); // la nota se firma con la ficha de quien aprueba, no con el sistema
+  const [previo] = await db.select({ c: agentDrafts.suggestedCategoryId }).from(agentDrafts).where(eq(agentDrafts.id, draftId)).limit(1);
+  // La nota se firma con la ficha de quien aprueba, no con el sistema; una columna de opinión queda sin firma hasta elegir al columnista.
+  const authorId = (await esCategoriaDeOpinion(previo?.c)) ? null : await autorDeUsuario(userId);
   return db.transaction(async (tx) => {
     const [d] = await tx
       .update(agentDrafts)
@@ -306,6 +312,7 @@ export async function requisitosDePublicacion(articleId: string): Promise<{ ok: 
     authorName: a.autor ?? "",
   });
   const motivos: string[] = [];
+  if (!a.autor && (await esNotaDeOpinion(articleId))) motivos.push("Elige quién firma la columna");
   if (!a.coverImageUrl) motivos.push("falta la imagen de portada");
   if (r.score < SEO_MINIMO_PUBLICAR) {
     const fallan = r.items.filter((i) => !i.ok).slice(0, 3).map((i) => i.text);

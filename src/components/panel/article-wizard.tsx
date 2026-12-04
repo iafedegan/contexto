@@ -379,7 +379,11 @@ export function ArticleWizard({
   const yaLaTienen = new Set((envio?.todos ?? (envio ? [{ id: envio.editorId, nombre: envio.nombre }] : [])).map((p) => p.id));
   const otrosDestinos = editores;
   const [depto, setDepto] = useState(initial?.depto ?? "");
-  const [authorId, setAuthorId] = useState(initial?.authorId ?? miAutorId ?? "");
+  const [autorElegido, setAuthorId] = useState<string | null>(null);
+  // En opinión no se firma por defecto: hay que elegir al columnista. Una columna ya guardada conserva la firma que tenga.
+  const catInicial = categories.find((c) => c.id === initial?.categoryId);
+  const eraOpinion = esSeccionDeOpinion(catInicial?.slug, categories.find((c) => c.id === catInicial?.parentId)?.slug);
+  const authorId = autorElegido ?? (esOpinion ? (eraOpinion ? (initial?.authorId ?? "") : "") : (initial?.authorId ?? miAutorId ?? ""));
   // Firmar por otra persona (solo administradores): las firmas existentes más las que se creen aquí.
   const [autoresNuevos, setAutoresNuevos] = useState<Option[]>([]);
   const autoresTodos = useMemo(
@@ -2293,7 +2297,7 @@ export function ArticleWizard({
             </div>
             {savedId && <DireccionNota articleId={savedId} titulo={title} version={categoryId ?? ""} onRuta={setRutaNota} />}
             {savedId && <FechaPublicacion articleId={savedId} />}
-            {esAdmin && (
+            {(esAdmin || (esOpinion && canPublish)) && (
               <div
                 className="flex shrink-0 flex-wrap items-center gap-2 text-xs"
                 title="La vista previa muestra la firma elegida. Se guarda con la nota; si ya está publicada, usa «Guardar y actualizar»."
@@ -2305,7 +2309,7 @@ export function ArticleWizard({
                     onChange={(e) => setAuthorId(e.target.value)}
                     className="min-w-0 flex-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1"
                   >
-                    {!authorId && <option value="">— Elige una firma —</option>}
+                    {!authorId && <option value="">{esOpinion ? "— Elige quién firma la columna —" : "— Elige una firma —"}</option>}
                     {autoresTodos.map((a) => (
                       <option key={a.id} value={a.id}>{a.name}{a.id === miAutorId ? " (yo)" : ""}</option>
                     ))}

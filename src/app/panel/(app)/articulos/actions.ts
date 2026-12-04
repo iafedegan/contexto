@@ -23,7 +23,7 @@ import { limpiarEnvio } from "@/lib/notas-asignadas-reglas";
 import { guardarVersion, versionAlCambiarDeManos } from "@/lib/versiones-notas";
 import { asignacionDe, destinoActivo, devolverAsignacion, quitarAsignacion, registrarAsignacion, soltarAsignacion, type ResultadoAsignacion } from "@/lib/notas-asignadas";
 import { puedeEnviarNota } from "@/lib/notas-asignadas-reglas";
-import { esNotaDeOpinion, fijarColumnaDestacada } from "@/lib/columna-destacada";
+import { esCategoriaDeOpinion, esNotaDeOpinion, fijarColumnaDestacada } from "@/lib/columna-destacada";
 import { piezaParaEscribir, vincularPieza } from "@/app/panel/(app)/pendientes/consultas";
 
 // Variante para las acciones que responden con un mensaje en vez de lanzar.
@@ -55,6 +55,11 @@ async function requirePublicador() {
   return user;
 }
 
+/** Si la sección elegida es de opinión y si la nota guardada ya lo era (para la regla de la firma). */
+async function columnaDe(categoryId: string | null | undefined, notaId?: string | null) {
+  return { opinion: await esCategoriaDeOpinion(categoryId), eraOpinion: notaId ? await esNotaDeOpinion(notaId) : false };
+}
+
 // Guarda una nota desde el formulario: sanea el cuerpo, impide editar notas publicadas ajenas a quien no puede publicar, recalcula su embedding y, si se pide, publica, envía a revisión o programa.
 export async function saveArticle(formData: FormData) {
   const user = await requirePermiso("articulos");
@@ -68,8 +73,8 @@ export async function saveArticle(formData: FormData) {
   const excerpt = String(formData.get("excerpt") ?? "").trim();
   const body = sanitizeArticleHtml(String(formData.get("body") ?? ""));
   const categoryId = (formData.get("categoryId") as string) || null;
-  // La firma es de quien escribe; solo un administrador puede firmar por otra persona (ver `firmaDeNota`).
-  const authorId = await firmaDeNota(user, formData.get("authorId"), id || null);
+  // La firma es de quien escribe (en opinión, la del columnista elegido); ver `firmaDeNota`.
+  const authorId = await firmaDeNota(user, formData.get("authorId"), id || null, await columnaDe(categoryId, id));
   const isBreaking = String(formData.get("isBreaking") ?? "0") === "1";
   const isLive = String(formData.get("isLive") ?? "0") === "1";
   const coverImageUrl = String(formData.get("coverImageUrl") ?? "").trim() || null;
@@ -414,7 +419,7 @@ export async function autosaveDraft(input: BorradorInput & { piezaId?: string })
   const user = await requirePermiso("articulos");
   if (input.id) await exigirNotaPropia(user, input.id);
   const { piezaId, ...borrador } = input;
-  borrador.authorId = await firmaDeNota(user, borrador.authorId, borrador.id);
+  borrador.authorId = await firmaDeNota(user, borrador.authorId, borrador.id, await columnaDe(borrador.categoryId, borrador.id));
   // Una pieza del consejo que ya tiene nota (se reabrió el enlace): se sigue guardando en esa nota, no se crea otra.
   if (piezaId && !borrador.id) {
     const pieza = await piezaParaEscribir(user, piezaId).catch(() => null);

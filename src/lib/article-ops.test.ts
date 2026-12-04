@@ -199,3 +199,24 @@ test("portada: un borrador elegido como principal no mueve a la principal de hoy
   assert.equal(await ops.ubicarEnPortadaCore(segunda, null), "aplicada");
   assert.equal(await pos(segunda), null);
 });
+
+test("opinión: la columna no se firma sola con quien la crea y no se publica sin elegir al columnista", async () => {
+  const { articles, authors, categories } = schema;
+  const [cat] = await bd.db.insert(categories).values({ name: "Opinión", slug: "opinion" }).onConflictDoUpdate({ target: categories.slug, set: { name: "Opinión" } }).returning({ id: categories.id });
+  const g = await ops.guardarBorradorCore(editorId, { title: "Mi columna de prueba", excerpt: "e", body: "<p>x</p>", tags: [], categoryId: cat.id });
+  // Fuera de Next, `revalidatePath` falla después de escribir: se lee la fila guardada en vez de la respuesta.
+  void g;
+  const [fila] = await bd.db.select({ id: articles.id }).from(articles).where(eq(articles.title, "Mi columna de prueba"));
+  assert.ok(fila, "el borrador se creó");
+  const id = fila.id;
+  const firma = async () => (await bd.db.select({ a: articles.authorId, c: articles.createdBy }).from(articles).where(eq(articles.id, id)))[0];
+  assert.deepEqual(await firma(), { a: null, c: editorId }, "created_by no se usa como firma");
+  assert.ok((await ops.requisitosDePublicacion(id)).motivos.includes("Elige quién firma la columna"));
+  await assert.rejects(() => ops.publicarCore(id), /Elige quién firma la columna/);
+
+  const [columnista] = await bd.db.insert(authors).values({ name: "Columnista invitado", slug: "columnista-invitado" }).returning({ id: authors.id });
+  await ops.guardarBorradorCore(editorId, { id, title: "Mi columna de prueba", excerpt: "e", body: "<p>x</p>", tags: [], categoryId: cat.id, authorId: columnista.id });
+  await ops.guardarBorradorCore(editorId, { id, title: "Mi columna de prueba", excerpt: "e", body: "<p>y</p>", tags: [], categoryId: cat.id });
+  assert.equal((await firma()).a, columnista.id, "la firma elegida se conserva");
+  assert.ok(!(await ops.requisitosDePublicacion(id)).motivos.includes("Elige quién firma la columna"));
+});

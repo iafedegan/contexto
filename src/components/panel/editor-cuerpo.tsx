@@ -4,12 +4,15 @@ import { cambiosDeNota } from "@/app/panel/(app)/articulos/comentarios-actions";
 import { COLORES_PERSONA } from "@/components/panel/control-cambios";
 import type { ControlDeCambios } from "@/lib/versiones-notas";
 import { useLayoutEffect, useRef, useState, useEffect } from "react";
-import { BarChart3, Bold, Clapperboard, Highlighter, Images, Italic, Link2, List, ListOrdered, Minus, MessageSquareQuote, Quote, Redo2, RemoveFormatting, Replace, Search, Sparkles, Strikethrough, Subscript, Superscript, Table, Underline, Undo2, Unlink, ZoomIn, ZoomOut } from "lucide-react";
+import { BarChart3, Bold, Clapperboard, Highlighter, Images, Italic, Link2, List, ListOrdered, Minus, MessageSquareQuote, Quote, Redo2, RemoveFormatting, Replace, Search, Sparkles, Strikethrough, Subscript, Superscript, Table, Underline, Undo2, Unlink, Upload, Video, ZoomIn, ZoomOut } from "lucide-react";
 import { decodeSpec, renderChartSvg, svgDataUri } from "@/lib/chart-svg";
 import { escapeHtml } from "@/lib/escape";
 import { EmbedAltura } from "@/components/embed-altura";
 import { FacebookIcon, InstagramIcon, LinkedinIcon, TiktokIcon, XIcon, YoutubeIcon } from "@/components/social-icons";
 import { embedDeCodigo, embedHtml, incrustarEnlaces, NOMBRE_EMBED, parseEmbed, type Embed } from "@/lib/embeds";
+import { subirMedia } from "@/components/panel/subir-media";
+import { registrarActivos } from "@/app/panel/(app)/biblioteca/actions";
+import { SelectorBiblioteca } from "@/components/panel/selector-biblioteca";
 import { InsertarImagen, type OrigenImagen, type ResultadoImagenIA } from "@/components/panel/insertar-imagen";
 import { figuraImagen } from "@/components/panel/figura-imagen";
 
@@ -38,7 +41,7 @@ function paraEditor(html: string): string {
   return incrustarEnlaces(expandirGraficas(html))
     .replace(/<figure class="(lx-chart|lx-embed)/g, '<figure contenteditable="false" class="$1')
     // Las fotos del cuerpo son un bloque que se selecciona con un clic (como en Word); el pie se edita desde la cinta.
-    .replace(/<figure(?=[\s>])(?![^>]*contenteditable)((?:(?!>)[^])*?)>(?=\s*<img)/g, '<figure contenteditable="false"$1>');
+    .replace(/<figure(?=[\s>])(?![^>]*contenteditable)((?:(?!>)[^])*?)>(?=\s*<(?:img|video))/g, '<figure contenteditable="false"$1>');
 }
 
 /** HTML del editor → cuerpo guardado: las gráficas vuelven a su marcador y se quitan los restos del editor. */
@@ -340,6 +343,26 @@ export function EditorCuerpo({
     restaurarRango();
     orden("insertHTML", `${figuraImagen(d).replace("<figure>", '<figure contenteditable="false">')}<p><br></p>`);
   };
+  // Video propio guardado en la biblioteca: se inserta donde estaba el cursor.
+  const [videosBiblioteca, setVideosBiblioteca] = useState(false);
+  const insertarVideoDeBiblioteca = (url: string, nombre: string) => {
+    setVideosBiblioteca(false);
+    restaurarRango();
+    orden("insertHTML", `<figure contenteditable="false"><video src="${escapeHtml(url)}" controls playsinline preload="metadata"></video><figcaption>${escapeHtml(nombre)}</figcaption></figure><p><br></p>`);
+  };
+  // Video del equipo: se sube, se guarda en la biblioteca (si la persona la gestiona) y se inserta donde estaba el cursor.
+  const entradaVideo = useRef<HTMLInputElement>(null);
+  const [estadoVideo, setEstadoVideo] = useState<{ subiendo: boolean; error: string }>({ subiendo: false, error: "" });
+  const subirVideo = async (file: File) => {
+    setEstadoVideo({ subiendo: true, error: "" });
+    const r = await subirMedia(file).catch(() => ({ ok: false as const, error: "Se cortó la conexión." }));
+    if (!r.ok) return setEstadoVideo({ subiendo: false, error: r.error });
+    if (r.kind !== "video") return setEstadoVideo({ subiendo: false, error: "Elige un video MP4 o WebM." });
+    const nombre = file.name.replace(/\.[^.]+$/, "");
+    await registrarActivos({ carpeta: null, archivos: [{ url: r.url, name: nombre, bytes: file.size }] }).catch(() => {});
+    setEstadoVideo({ subiendo: false, error: "" });
+    insertarVideoDeBiblioteca(r.url, nombre);
+  };
   const abrirVideo = (red?: Embed["tipo"]) => {
     guardarRango();
     setVideo({ url: "https://", ancho: 100, error: "", red });
@@ -551,6 +574,7 @@ export function EditorCuerpo({
   return (
     <div style={papel ? ({ "--surface": "#ffffff", "--bg-2": "#f3f4f3", "--surface-2": "#eceeed", "--fg": "#1b1b1b", "--fg-muted": "#5b665f", "--border": "rgba(0,0,0,0.16)", "--border-strong": "rgba(0,0,0,0.3)" } as React.CSSProperties) : undefined} className={papel ? "flex flex-col bg-white text-[#1b1b1b]" : "flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-2)] focus-within:border-[var(--accent)]"}>
       <EmbedAltura />
+      {videosBiblioteca && <SelectorBiblioteca tipo="video" ayuda="Elige un video para esta nota. También puedes subirlo con «Subir video»." onCerrar={() => setVideosBiblioteca(false)} onElegir={(a) => insertarVideoDeBiblioteca(a.url, a.name)} />}
       {imagen && <InsertarImagen inicial={imagen.origen} parrafo={imagen.parrafo} generarIA={imagenIA} onInsertar={insertarImagen} onCerrar={() => setImagen(null)} />}
       {/* Cinta de herramientas por pestañas, como en Word */}
       <div className={`shrink-0 border-b border-[var(--border)] ${papel ? "sticky top-[var(--panel-header-h,0px)] z-10 bg-[#f3f4f3]" : "bg-[var(--surface-2)]/40"}`}>
@@ -600,6 +624,10 @@ export function EditorCuerpo({
               <Boton titulo="Quitar enlace" onClick={() => orden("unlink")}><Unlink size={15} /></Boton>
               <Sep />
               <BotonTexto titulo="Poner una imagen de la biblioteca (o subirla del equipo) donde está el cursor" onClick={() => abrirImagen("biblioteca")}><Images size={15} aria-hidden /> Imagen</BotonTexto>
+              <BotonTexto titulo="Subir un video del equipo (MP4 o WebM, hasta 25 MB) donde está el cursor" onClick={() => { if (estadoVideo.subiendo) return; guardarRango(); entradaVideo.current?.click(); }}><Upload size={15} aria-hidden /> {estadoVideo.subiendo ? "Subiendo video…" : "Subir video"}</BotonTexto>
+              <BotonTexto titulo="Poner un video de la biblioteca donde está el cursor" onClick={() => { guardarRango(); setVideosBiblioteca(true); }}><Video size={15} aria-hidden /> Video de biblioteca</BotonTexto>
+              <input ref={entradaVideo} type="file" accept="video/mp4,video/webm" className="sr-only" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void subirVideo(f); }} />
+              {estadoVideo.error && <span role="alert" className="text-xs text-[var(--danger,#b4442e)]">{estadoVideo.error}</span>}
               {imagenIA && <BotonTexto titulo="Generar con IA una imagen para el párrafo donde está el cursor" onClick={() => abrirImagen("ia")}><Sparkles size={15} aria-hidden /> Imagen con IA</BotonTexto>}
               <Boton titulo="Infografía por su dirección (a todo el ancho, con marco y su pie)" onClick={abrirInfografia}><BarChart3 size={15} /></Boton>
               <Boton titulo="Video o publicación de cualquier red (YouTube, Vimeo, X, Instagram, Facebook, TikTok, LinkedIn)" onClick={() => abrirVideo()}><Clapperboard size={15} /></Boton>
