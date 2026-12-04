@@ -1,0 +1,119 @@
+/**
+ * Fotos y videos del cuerpo manejados con el ratón: se arrastran para ponerlos entre otros párrafos (y a un lado u otro) y se agrandan
+ * o achican desde la esquina inferior derecha. También garantiza que siempre quede un renglón donde escribir antes y después.
+ */
+const MEDIOS = "img, video, iframe";
+const esBloque = (n: Element | null) => !!n && n.tagName === "FIGURE";
+const esMovible = (f: Element) => !!f.querySelector(MEDIOS) && !f.classList.contains("lx-chart");
+const ESQUINA = 28;
+
+function renglon(doc: Document) {
+  const p = doc.createElement("p");
+  p.appendChild(doc.createElement("br"));
+  return p;
+}
+
+/** Saca las figuras metidas dentro de otra cosa y deja un párrafo donde escribir antes y después de cada una. */
+export function normalizarBloques(raiz: HTMLElement) {
+  raiz.querySelectorAll("figure").forEach((f) => {
+    if (f.parentElement === raiz || f.closest("table, li, blockquote, details")) return;
+    let arriba: Element = f;
+    while (arriba.parentElement && arriba.parentElement !== raiz) arriba = arriba.parentElement;
+    arriba.after(f);
+    // La caja que la envolvía se quita si quedó sin nada.
+    if (!arriba.querySelector(`${MEDIOS}, figure, table`) && !(arriba.textContent ?? "").trim()) arriba.remove();
+  });
+  for (const f of Array.from(raiz.children).filter(esBloque)) {
+    if (esMovible(f)) f.setAttribute("contenteditable", "false");
+    if (!f.previousElementSibling || esBloque(f.previousElementSibling)) f.before(renglon(raiz.ownerDocument));
+    if (!f.nextElementSibling) f.after(renglon(raiz.ownerDocument));
+  }
+}
+
+function ponerLado(f: HTMLElement, lado: "izq" | "centro" | "der") {
+  const prefijo = f.classList.contains("lx-embed") ? "lx-embed-" : "img-";
+  f.classList.remove(`${prefijo}izq`, `${prefijo}der`);
+  if (lado === "centro") return;
+  f.classList.add(`${prefijo}${lado}`);
+  // Una foto a un lado (con el texto alrededor) ocupa a lo sumo parte del renglón.
+  if (prefijo === "img-" && (!f.style.width || parseFloat(f.style.width) > 70)) f.style.width = "45%";
+}
+
+export function activarBloques(raiz: HTMLElement, alCambiar: () => void): () => void {
+  const figuraDe = (n: EventTarget | null) => {
+    const f = (n as Element | null)?.closest?.("figure") as HTMLElement | null;
+    return f && f.parentElement === raiz && esMovible(f) ? f : null;
+  };
+  const enEsquina = (f: HTMLElement, e: PointerEvent) => {
+    const r = f.getBoundingClientRect();
+    return e.clientX > r.right - ESQUINA && e.clientY > r.bottom - ESQUINA;
+  };
+
+  const alBajar = (e: PointerEvent) => {
+    const f = figuraDe(e.target);
+    if (!f || e.button !== 0 || (e.target as Element).closest("figcaption")) return;
+    e.preventDefault();
+    const redimensiona = enEsquina(f, e);
+    const inicio = { x: e.clientX, y: e.clientY, ancho: f.getBoundingClientRect().width };
+    let movido = false;
+    const alMover = (m: PointerEvent) => {
+      if (!movido && Math.hypot(m.clientX - inicio.x, m.clientY - inicio.y) < 6) return;
+      movido = true;
+      if (redimensiona) {
+        const pct = Math.round(Math.min(100, Math.max(20, ((inicio.ancho + m.clientX - inicio.x) / raiz.clientWidth) * 100)));
+        if (pct >= 100) f.style.removeProperty("width");
+        else f.style.width = `${pct}%`;
+      } else {
+        f.style.opacity = "0.5";
+        raiz.style.cursor = "grabbing";
+      }
+    };
+    const alSoltar = (s: PointerEvent) => {
+      window.removeEventListener("pointermove", alMover);
+      window.removeEventListener("pointerup", alSoltar);
+      f.style.removeProperty("opacity");
+      raiz.style.removeProperty("cursor");
+      if (!movido) return;
+      if (!redimensiona) {
+        // Va antes del primer bloque cuya mitad quede por debajo del puntero; si no hay, al final.
+        const destino = Array.from(raiz.children).find((h) => {
+          if (h === f) return false;
+          const r = h.getBoundingClientRect();
+          return s.clientY < r.top + r.height / 2;
+        });
+        if (destino) destino.before(f);
+        else raiz.appendChild(f);
+        const r = raiz.getBoundingClientRect();
+        const x = (s.clientX - r.left) / r.width;
+        ponerLado(f, x < 0.33 ? "izq" : x > 0.67 ? "der" : "centro");
+      }
+      if (!f.getAttribute("style")) f.removeAttribute("style");
+      normalizarBloques(raiz);
+      alCambiar();
+    };
+    window.addEventListener("pointermove", alMover);
+    window.addEventListener("pointerup", alSoltar);
+  };
+
+  const alPasar = (e: PointerEvent) => {
+    const f = figuraDe(e.target);
+    if (f) f.style.cursor = enEsquina(f, e) ? "nwse-resize" : "grab";
+  };
+
+  // El cursor es solo de pantalla: se quita antes de que el editor lea el contenido.
+  const alSalir = (e: PointerEvent) => {
+    const f = figuraDe(e.target);
+    if (!f) return;
+    f.style.removeProperty("cursor");
+    if (!f.getAttribute("style")) f.removeAttribute("style");
+  };
+
+  raiz.addEventListener("pointerdown", alBajar);
+  raiz.addEventListener("pointermove", alPasar);
+  raiz.addEventListener("pointerout", alSalir);
+  return () => {
+    raiz.removeEventListener("pointerdown", alBajar);
+    raiz.removeEventListener("pointermove", alPasar);
+    raiz.removeEventListener("pointerout", alSalir);
+  };
+}

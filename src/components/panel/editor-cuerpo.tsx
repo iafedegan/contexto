@@ -10,6 +10,7 @@ import { escapeHtml } from "@/lib/escape";
 import { EmbedAltura } from "@/components/embed-altura";
 import { FacebookIcon, InstagramIcon, LinkedinIcon, TiktokIcon, XIcon, YoutubeIcon } from "@/components/social-icons";
 import { embedDeCodigo, embedHtml, incrustarEnlaces, NOMBRE_EMBED, parseEmbed, type Embed } from "@/lib/embeds";
+import { activarBloques, normalizarBloques } from "@/components/panel/editor-bloques";
 import { subirMedia } from "@/components/panel/subir-media";
 import { registrarActivos } from "@/app/panel/(app)/biblioteca/actions";
 import { SelectorBiblioteca } from "@/components/panel/selector-biblioteca";
@@ -54,6 +55,12 @@ function desdeEditor(el: HTMLElement): string {
     const alt = f.querySelector("img")?.getAttribute("alt") ?? "";
     const fuente = f.querySelector("figcaption")?.textContent ?? "";
     f.replaceWith(copia.ownerDocument.createTextNode(`[[GRAFICA ${datos} | ${alt} | ${fuente}]]`));
+  });
+  // El cursor de arrastre es solo de pantalla.
+  copia.querySelectorAll<HTMLElement>("figure[style]").forEach((f) => {
+    f.style.removeProperty("cursor");
+    f.style.removeProperty("opacity");
+    if (!f.getAttribute("style")) f.removeAttribute("style");
   });
   // Los videos y publicaciones incrustados se ven en el editor como bloques que no se editan por dentro: se limpian las marcas del editor.
   copia.querySelectorAll("figure.lx-embed").forEach((f) => {
@@ -237,6 +244,7 @@ export function EditorCuerpo({
     const el = caja.current;
     if (!el || value === ultimo.current) return;
     el.innerHTML = paraEditor(value);
+    normalizarBloques(el);
     ultimo.current = value;
     setCaracteres((el.textContent ?? "").length);
   }, [value]);
@@ -250,6 +258,10 @@ export function EditorCuerpo({
     setCaracteres((el.textContent ?? "").length);
     onChange(html);
   };
+  // Arrastrar y cambiar el tamaño de fotos y videos con el ratón.
+  const emitirRef = useRef(emitir);
+  useEffect(() => { emitirRef.current = emitir; });
+  useEffect(() => (caja.current ? activarBloques(caja.current, () => emitirRef.current()) : undefined), []);
   const dentroDe = (n: Node | null, selector: string) => !!(n instanceof Element ? n : n?.parentElement)?.closest(selector);
   // Qué formatos tiene el punto donde está el cursor (para marcar los botones).
   const leerEstado = () => {
@@ -351,6 +363,7 @@ export function EditorCuerpo({
     setVideosBiblioteca(false);
     restaurarRango();
     orden("insertHTML", `<figure contenteditable="false" class="lx-embed"><video src="${escapeHtml(url)}" controls playsinline preload="metadata"></video><figcaption>${escapeHtml(nombre)}</figcaption></figure><p><br></p>`);
+    if (caja.current) { normalizarBloques(caja.current); emitir(); }
   };
   // Video del equipo: se sube, se guarda en la biblioteca (si la persona la gestiona) y se inserta donde estaba el cursor.
   const entradaVideo = useRef<HTMLInputElement>(null);
@@ -848,7 +861,7 @@ export function EditorCuerpo({
           [&_table]:my-4 [&_table]:w-full [&_table]:border-collapse [&_td]:min-w-12 [&_td]:border [&_td]:border-[var(--border)] [&_td]:px-2 [&_td]:py-1.5 [&_th]:border [&_th]:border-[var(--border)] [&_th]:bg-[var(--surface-2)] [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold
           [&_figure]:my-4 [&_figure_img]:mx-auto [&_figure_img]:max-h-72 [&_figcaption]:mt-1 [&_figcaption]:text-center [&_figcaption]:text-xs [&_figcaption]:text-[var(--fg-muted)]
           [&_details]:my-3 [&_details]:rounded-md [&_details]:border [&_details]:border-[var(--border)] [&_details]:px-3 [&_details]:py-2 [&_summary]:cursor-pointer [&_summary]:text-sm [&_summary]:font-semibold
-          [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:pointer-events-none [&_figure.lx-embed]:mx-auto [&_figure.lx-embed]:cursor-pointer [&_figure.lx-embed_video]:pointer-events-none [&_figure.lx-embed_video]:w-full [&_figure.lx-embed-social_iframe]:aspect-auto [&_figure.lx-embed-social]:min-w-[min(100%,330px)] [&_figure.lx-embed-social]:max-w-[min(100%,550px)] [&_figure.cg-embed-sel]:outline [&_figure.cg-embed-sel]:outline-2 [&_figure.cg-embed-sel]:outline-offset-4 [&_figure.cg-embed-sel]:outline-[var(--accent)]
+          [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:pointer-events-none [&_figure.lx-embed]:mx-auto [&_figure.lx-embed]:cursor-pointer [&_figure.lx-embed_video]:pointer-events-none [&_figure.lx-embed_video]:w-full [&_figure.lx-embed.lx-embed-izq]:ml-0 [&_figure.lx-embed.lx-embed-der]:mr-0 [&_figure.cg-embed-sel]:relative [&_figure.cg-img-sel]:relative [&_figure.cg-embed-sel]:after:absolute [&_figure.cg-embed-sel]:after:-bottom-2 [&_figure.cg-embed-sel]:after:-right-2 [&_figure.cg-embed-sel]:after:size-4 [&_figure.cg-embed-sel]:after:rounded-full [&_figure.cg-embed-sel]:after:bg-[var(--accent)] [&_figure.cg-embed-sel]:after:content-[''] [&_figure.cg-img-sel]:after:absolute [&_figure.cg-img-sel]:after:-bottom-2 [&_figure.cg-img-sel]:after:-right-2 [&_figure.cg-img-sel]:after:size-4 [&_figure.cg-img-sel]:after:rounded-full [&_figure.cg-img-sel]:after:bg-[var(--accent)] [&_figure.cg-img-sel]:after:content-[''] [&_figure.lx-embed-social_iframe]:aspect-auto [&_figure.lx-embed-social]:min-w-[min(100%,330px)] [&_figure.lx-embed-social]:max-w-[min(100%,550px)] [&_figure.cg-embed-sel]:outline [&_figure.cg-embed-sel]:outline-2 [&_figure.cg-embed-sel]:outline-offset-4 [&_figure.cg-embed-sel]:outline-[var(--accent)]
           [&_figure.cg-img-sel]:outline [&_figure.cg-img-sel]:outline-2 [&_figure.cg-img-sel]:outline-offset-4 [&_figure.cg-img-sel]:outline-[var(--accent)] [&_figure:has(>img)]:cursor-pointer [&_figure:has(>img)]:mx-auto
           [&_figure.img-izq]:float-left [&_figure.img-izq]:mr-5 [&_figure.img-izq]:mt-1 [&_figure.img-izq]:mb-2 [&_figure.img-izq]:w-[45%] [&_figure.img-der]:float-right [&_figure.img-der]:ml-5 [&_figure.img-der]:mt-1 [&_figure.img-der]:mb-2 [&_figure.img-der]:w-[45%] [&_figure.img-izq_img]:max-h-none [&_figure.img-der_img]:max-h-none [&_h2]:clear-both [&_h3]:clear-both`}
       />
