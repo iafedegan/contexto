@@ -39,6 +39,8 @@ export function expandirGraficas(html: string): string {
 /** Cuerpo guardado → HTML que se pinta en el editor (las gráficas, como bloques que no se editan por dentro). */
 function paraEditor(html: string): string {
   return incrustarEnlaces(expandirGraficas(html))
+    // Los videos propios insertados antes también se pueden ajustar y mover.
+    .replace(/<figure>(?=\s*<video)/g, '<figure class="lx-embed">')
     .replace(/<figure class="(lx-chart|lx-embed)/g, '<figure contenteditable="false" class="$1')
     // Las fotos del cuerpo son un bloque que se selecciona con un clic (como en Word); el pie se edita desde la cinta.
     .replace(/<figure(?=[\s>])(?![^>]*contenteditable)((?:(?!>)[^])*?)>(?=\s*<(?:img|video))/g, '<figure contenteditable="false"$1>');
@@ -348,7 +350,7 @@ export function EditorCuerpo({
   const insertarVideoDeBiblioteca = (url: string, nombre: string) => {
     setVideosBiblioteca(false);
     restaurarRango();
-    orden("insertHTML", `<figure contenteditable="false"><video src="${escapeHtml(url)}" controls playsinline preload="metadata"></video><figcaption>${escapeHtml(nombre)}</figcaption></figure><p><br></p>`);
+    orden("insertHTML", `<figure contenteditable="false" class="lx-embed"><video src="${escapeHtml(url)}" controls playsinline preload="metadata"></video><figcaption>${escapeHtml(nombre)}</figcaption></figure><p><br></p>`);
   };
   // Video del equipo: se sube, se guarda en la biblioteca (si la persona la gestiona) y se inserta donde estaba el cursor.
   const entradaVideo = useRef<HTMLInputElement>(null);
@@ -406,6 +408,15 @@ export function EditorCuerpo({
     const alto = Math.round(Math.min(900, Math.max(250, n)));
     f.setAttribute("height", String(alto));
     setEmbedSel((e) => (e ? { ...e, alto } : e));
+    emitir();
+  };
+  // Mueve el video o la publicación un bloque (párrafo, título, foto…) hacia arriba o hacia abajo.
+  const moverVideo = (haciaArriba: boolean) => {
+    const el = embedEl.current;
+    const otro = haciaArriba ? el?.previousElementSibling : el?.nextElementSibling;
+    if (!el || !otro) return;
+    if (haciaArriba) otro.before(el); else otro.after(el);
+    el.scrollIntoView({ block: "nearest", behavior: "smooth" });
     emitir();
   };
   const quitarVideo = () => {
@@ -696,6 +707,8 @@ export function EditorCuerpo({
                       <button key={v} type="button" aria-pressed={embedSel.alinear === v} onClick={() => alinearVideo(v)} className={`px-2 py-1 font-medium transition ${embedSel.alinear === v ? "bg-[var(--accent)] text-[var(--accent-fg,#fff)]" : "text-[var(--fg-muted)] hover:text-[var(--fg)]"}`}>{n}</button>
                     ))}
                   </span>
+                  <button type="button" onClick={() => moverVideo(true)} className="rounded-md border border-[var(--border)] px-2 py-1 font-medium text-[var(--fg-muted)] transition hover:border-[var(--accent)] hover:text-[var(--fg)]">↑ Subir</button>
+                  <button type="button" onClick={() => moverVideo(false)} className="rounded-md border border-[var(--border)] px-2 py-1 font-medium text-[var(--fg-muted)] transition hover:border-[var(--accent)] hover:text-[var(--fg)]">↓ Bajar</button>
                   <button type="button" onClick={quitarVideo} className="rounded-md border border-[var(--border)] px-2 py-1 font-medium text-[var(--fg-muted)] transition hover:border-[var(--danger,#b4442e)] hover:text-[var(--danger,#b4442e)]">Quitar</button>
                 </span>
               )}
@@ -835,7 +848,7 @@ export function EditorCuerpo({
           [&_table]:my-4 [&_table]:w-full [&_table]:border-collapse [&_td]:min-w-12 [&_td]:border [&_td]:border-[var(--border)] [&_td]:px-2 [&_td]:py-1.5 [&_th]:border [&_th]:border-[var(--border)] [&_th]:bg-[var(--surface-2)] [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold
           [&_figure]:my-4 [&_figure_img]:mx-auto [&_figure_img]:max-h-72 [&_figcaption]:mt-1 [&_figcaption]:text-center [&_figcaption]:text-xs [&_figcaption]:text-[var(--fg-muted)]
           [&_details]:my-3 [&_details]:rounded-md [&_details]:border [&_details]:border-[var(--border)] [&_details]:px-3 [&_details]:py-2 [&_summary]:cursor-pointer [&_summary]:text-sm [&_summary]:font-semibold
-          [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:pointer-events-none [&_figure.lx-embed]:mx-auto [&_figure.lx-embed]:cursor-pointer [&_figure.lx-embed-social_iframe]:aspect-auto [&_figure.lx-embed-social]:min-w-[min(100%,330px)] [&_figure.lx-embed-social]:max-w-[min(100%,550px)] [&_figure.cg-embed-sel]:outline [&_figure.cg-embed-sel]:outline-2 [&_figure.cg-embed-sel]:outline-offset-4 [&_figure.cg-embed-sel]:outline-[var(--accent)]
+          [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:pointer-events-none [&_figure.lx-embed]:mx-auto [&_figure.lx-embed]:cursor-pointer [&_figure.lx-embed_video]:pointer-events-none [&_figure.lx-embed_video]:w-full [&_figure.lx-embed-social_iframe]:aspect-auto [&_figure.lx-embed-social]:min-w-[min(100%,330px)] [&_figure.lx-embed-social]:max-w-[min(100%,550px)] [&_figure.cg-embed-sel]:outline [&_figure.cg-embed-sel]:outline-2 [&_figure.cg-embed-sel]:outline-offset-4 [&_figure.cg-embed-sel]:outline-[var(--accent)]
           [&_figure.cg-img-sel]:outline [&_figure.cg-img-sel]:outline-2 [&_figure.cg-img-sel]:outline-offset-4 [&_figure.cg-img-sel]:outline-[var(--accent)] [&_figure:has(>img)]:cursor-pointer [&_figure:has(>img)]:mx-auto
           [&_figure.img-izq]:float-left [&_figure.img-izq]:mr-5 [&_figure.img-izq]:mt-1 [&_figure.img-izq]:mb-2 [&_figure.img-izq]:w-[45%] [&_figure.img-der]:float-right [&_figure.img-der]:ml-5 [&_figure.img-der]:mt-1 [&_figure.img-der]:mb-2 [&_figure.img-der]:w-[45%] [&_figure.img-izq_img]:max-h-none [&_figure.img-der_img]:max-h-none [&_h2]:clear-both [&_h3]:clear-both`}
       />
