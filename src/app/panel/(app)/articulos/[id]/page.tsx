@@ -53,6 +53,7 @@ type Initial = {
   coverImageUrl: string | null;
   coverImageAlt: string | null;
   isBreaking: boolean;
+  isSponsored?: boolean;
   isLive: boolean;
 };
 
@@ -171,7 +172,7 @@ export default async function ArticleEditorPage({
       categoryId: row.categoryId,
       region: (row.secciones.find((x) => x.startsWith("region-")) ?? "").slice(7) || null,
       depto: (row.secciones.find((x) => x.startsWith("depto-")) ?? "").slice(6) || null,
-      otras: row.secciones.filter((x) => !x.startsWith("region-") && !x.startsWith("depto-")),
+      otras: row.secciones.filter((x) => !x.startsWith("region-") && !x.startsWith("depto-") && x !== "publirreportaje"),
       authorId: row.authorId,
       metaTitle: row.metaTitle,
       metaDescription: row.metaDescription,
@@ -180,6 +181,7 @@ export default async function ArticleEditorPage({
       coverImageUrl: row.coverImageUrl,
       coverImageAlt: row.coverImageAlt,
       isBreaking: row.isBreaking,
+      isSponsored: row.secciones.includes("publirreportaje"),
       isLive: row.isLive,
     };
     status = row.status;
@@ -220,7 +222,7 @@ export default async function ArticleEditorPage({
             categoryId: row.categoryId,
             region: (row.secciones.find((x) => x.startsWith("region-")) ?? "").slice(7) || null,
       depto: (row.secciones.find((x) => x.startsWith("depto-")) ?? "").slice(6) || null,
-      otras: row.secciones.filter((x) => !x.startsWith("region-") && !x.startsWith("depto-")),
+      otras: row.secciones.filter((x) => !x.startsWith("region-") && !x.startsWith("depto-") && x !== "publirreportaje"),
             authorId: row.authorId,
             coverImageUrl: row.coverImageUrl,
             coverImageAlt: row.coverImageAlt,
@@ -228,6 +230,7 @@ export default async function ArticleEditorPage({
             metaTitle: row.metaTitle,
             metaDescription: row.metaDescription,
             isBreaking: row.isBreaking,
+            isSponsored: row.secciones.includes("publirreportaje"),
             isLive: row.isLive,
             // El lugar que de verdad tiene en la portada (un «Principal» vencido o el orden del editor de portada no cuentan).
             homePosition: lugarEnPortada(row.homePosition, row.publishedAt),

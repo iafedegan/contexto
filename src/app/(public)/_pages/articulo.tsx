@@ -2,6 +2,7 @@ import { INTL_LOCALE, categoryLabel, localePath, t, type Locale } from "@/lib/i1
 import { sanitizeArticleHtml } from "@/lib/sanitize";
 import { incrustarEnlaces } from "@/lib/embeds";
 import { EmbedAltura } from "@/components/embed-altura";
+import { enlacesPatrocinados, ETIQUETA_PUBLIRREPORTAJE } from "@/lib/publirreportaje";
 import { ArticleBody } from "@/components/article-body";
 import { permanentRedirect } from "next/navigation";
 import Link from "next/link";
@@ -192,7 +193,7 @@ export function ArticleDocument({
             excerpt={a.excerpt}
             // El cuerpo ya está en la página: el lector lo toma de ahí al abrirse (antes viajaba dos veces en los datos). Solo con gráficas
             // se manda, porque la gráfica interactiva se reconstruye desde el HTML original.
-            body={a.body.includes("data-chart") || a.body.includes("[[GRAFICA") ? sanitizeArticleHtml(incrustarEnlaces(a.body)) : undefined}
+            body={a.body.includes("data-chart") || a.body.includes("[[GRAFICA") ? (a.patrocinado ? enlacesPatrocinados(sanitizeArticleHtml(incrustarEnlaces(a.body))) : sanitizeArticleHtml(incrustarEnlaces(a.body))) : undefined}
             cover={a.coverImageUrl}
             coverAlt={a.coverImageAlt}
             kicker={a.categorySlug ? categoryLabel(locale, a.categorySlug, a.categoryName ?? "") : undefined}
@@ -255,12 +256,18 @@ export function ArticleDocument({
           <p className="lx-ui mx-auto mt-3 text-sm leading-snug text-[var(--fg-muted)]">{a.coverImageCaption}</p>
         )}
 
+        {a.patrocinado && (
+          <p className="lx-ui mt-10 rounded-[var(--radius)] border-2 border-[var(--accent)] px-4 py-3 text-sm">
+            <strong className="uppercase tracking-wide">{ETIQUETA_PUBLIRREPORTAJE}</strong> · Contenido pagado por un anunciante.
+          </p>
+        )}
+
         {/* El cuerpo llega como HTML ya sanitizado en el panel editorial. */}
         <div data-el="n-body">
           <EmbedAltura />
           <ArticleBody
             className={ARTICLE_BODY_CLASS[theme] ?? "prose prose-drop mt-12 !max-w-none"}
-            html={sanitizeArticleHtml(incrustarEnlaces(a.body))}
+            html={a.patrocinado ? enlacesPatrocinados(sanitizeArticleHtml(incrustarEnlaces(a.body))) : sanitizeArticleHtml(incrustarEnlaces(a.body))}
           />
         </div>
 

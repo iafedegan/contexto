@@ -23,6 +23,7 @@ import { limpiarEnvio } from "@/lib/notas-asignadas-reglas";
 import { guardarVersion, versionAlCambiarDeManos } from "@/lib/versiones-notas";
 import { asignacionDe, destinoActivo, devolverAsignacion, quitarAsignacion, registrarAsignacion, soltarAsignacion, type ResultadoAsignacion } from "@/lib/notas-asignadas";
 import { puedeEnviarNota } from "@/lib/notas-asignadas-reglas";
+import { MARCA_PUBLIRREPORTAJE } from "@/lib/publirreportaje";
 import { esCategoriaDeOpinion, esNotaDeOpinion, fijarColumnaDestacada } from "@/lib/columna-destacada";
 import { piezaParaEscribir, vincularPieza } from "@/app/panel/(app)/pendientes/consultas";
 
@@ -96,12 +97,14 @@ export async function saveArticle(formData: FormData) {
   const regionForm = formData.get("region");
   const otrasForm = formData.get("otras");
   let secciones: string[] | undefined;
-  if (regionForm !== null || otrasForm !== null) {
+  const pagadaForm = formData.get("isSponsored");
+  if (regionForm !== null || otrasForm !== null || pagadaForm !== null) {
     const [prev] = id ? await db.select({ s: articles.secciones }).from(articles).where(eq(articles.id, id)).limit(1) : [];
     const previas = prev?.s ?? [];
     const esDato = (x: string) => x.startsWith("region-") || x.startsWith("depto-");
+    const pagada = pagadaForm === null ? previas.includes(MARCA_PUBLIRREPORTAJE) : String(pagadaForm) === "1";
     let datos = previas.filter(esDato);
-    let otras = previas.filter((x) => !esDato(x));
+    let otras = previas.filter((x) => !esDato(x) && x !== MARCA_PUBLIRREPORTAJE);
     if (regionForm !== null) {
       const quiere = regionPorSlug(String(regionForm))?.slug;
       // El departamento solo vale si pertenece a la región elegida.
@@ -115,7 +118,7 @@ export async function saveArticle(formData: FormData) {
       const validas = pedidas.length ? await db.select({ id: categories.id, slug: categories.slug }).from(categories).where(inArray(categories.slug, pedidas)) : [];
       otras = validas.filter((c) => c.id !== categoryId).map((c) => c.slug);
     }
-    secciones = [...otras, ...datos];
+    secciones = [...otras, ...datos, ...(pagada ? [MARCA_PUBLIRREPORTAJE] : [])];
   }
 
   const values = {

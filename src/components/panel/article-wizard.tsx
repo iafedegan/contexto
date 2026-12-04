@@ -34,7 +34,7 @@ import {
   Send,
   Brush,
   Maximize2,
-  Radio,
+  Megaphone, Radio,
   Zap,
   MessageSquare,
   Minimize2,
@@ -121,6 +121,7 @@ export type WizardInitial = {
   metaTitle: string | null;
   metaDescription: string | null;
   isBreaking?: boolean;
+  isSponsored?: boolean;
   isLive?: boolean;
   /** Lugar fijado en la portada del sitio (0 = principal, 1 = segunda), si lo hay. */
   homePosition?: number | null;
@@ -414,6 +415,7 @@ export function ArticleWizard({
   // Indicaciones del editor para la IA sobre cómo escribir (tono, estructura, qué citar…).
   const [instrucciones, setInstrucciones] = useState("");
   const [breaking, setBreaking] = useState(initial?.isBreaking ?? false);
+  const [pagada, setPagada] = useState(initial?.isSponsored ?? false);
   const [live, setLive] = useState(initial?.isLive ?? false);
   // Portada del sitio: «none» = sin destacar, «0» = principal, «1» = segunda; «keep» = ocupa otro lugar fijado desde el editor de portada.
   const [portadaPos, setPortadaPos] = useState<"none" | "0" | "1" | "keep">(() => {
@@ -1192,6 +1194,7 @@ export function ArticleWizard({
       <input type="hidden" name="metaTitle" value={metaTitle} />
       <input type="hidden" name="metaDescription" value={metaDescription} />
       <input type="hidden" name="isBreaking" value={breaking ? "1" : "0"} />
+      <input type="hidden" name="isSponsored" value={pagada ? "1" : "0"} />
       <input type="hidden" name="isLive" value={live ? "1" : "0"} />
       <input type="hidden" name="portadaPos" value={canPortada && portadaTocada ? portadaPos : "keep"} />
       <input type="hidden" name="columnaDestacada" value={canPortada && columnaTocada ? (columnaDest ? "si" : "no") : "keep"} />
@@ -2429,6 +2432,7 @@ export function ArticleWizard({
               <div role="group" aria-label="Distintivos de la nota" className="flex flex-wrap items-center gap-2 max-sm:col-span-2 max-sm:grid max-sm:grid-cols-2 max-sm:[&>button]:justify-center">
                 {([
                   [breaking, setBreaking, Zap, "Última hora", "Barra roja en la portada y aviso por notificación a quienes tienen la app, una sola vez al publicar."],
+                  [pagada, setPagada, Megaphone, "Publirreportaje", "Contenido pagado: la nota sigue en su sección y se anuncia como publirreportaje."],
                   [live, setLive, Radio, "En desarrollo", "Etiqueta «En vivo» en las tarjetas y en la nota."],
                 ] as const).map(([activo, cambiar, Icono, texto, ayuda]) => (
                   // Mismo botón que «Programar» y «Guardar borrador»; encendido, se marca con el color del sitio.

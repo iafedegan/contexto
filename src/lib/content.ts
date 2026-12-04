@@ -80,6 +80,9 @@ export type ArticleListItem = {
 };
 
 // Columnas que se leen de la base para armar un listado de notas.
+// Un publirreportaje se anuncia como tal donde las tarjetas ponen el nombre de la sección.
+const nombreVisible = sql<string | null>`case when ${articles.secciones} ? 'publirreportaje' then 'Publirreportaje' else ${categories.name} end`;
+
 const listSelection = {
   homePosition: articles.homePosition,
   slug: articles.slug,
@@ -89,7 +92,7 @@ const listSelection = {
   coverImageUrl: articles.coverImageUrl,
   coverImageAlt: articles.coverImageAlt,
   publishedAt: articles.publishedAt,
-  categoryName: categories.name,
+  categoryName: nombreVisible,
   categorySlug: categories.slug,
   authorName: authors.name,
   authorSlug: authors.slug,
@@ -434,6 +437,7 @@ export type FullArticle = {
   authorSlug: string | null;
   authorBio: string | null;
   isLive: boolean;
+  patrocinado?: boolean;
 };
 
 // Busca una nota publicada por su dirección y la devuelve con su categoría y autor.
@@ -461,6 +465,7 @@ export const getPublishedArticleBySlug = cache(async (slug: string): Promise<Ful
       authorName: authors.name,
       authorSlug: authors.slug,
       authorBio: authors.bio,
+      patrocinado: sql<boolean>`${articles.secciones} ? 'publirreportaje'`,
       isLive: articles.isLive,
     })
     .from(articles)
@@ -501,6 +506,7 @@ export async function getArticleForPreview(
       authorName: authors.name,
       authorSlug: authors.slug,
       authorBio: authors.bio,
+      patrocinado: sql<boolean>`${articles.secciones} ? 'publirreportaje'`,
       isLive: articles.isLive,
     })
     .from(articles)
