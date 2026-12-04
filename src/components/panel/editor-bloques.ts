@@ -1,5 +1,5 @@
 /**
- * Fotos y videos del cuerpo manejados con el ratón: se arrastran para ponerlos entre otros párrafos (y a un lado u otro) y se agrandan
+ * Fotos y videos del cuerpo manejados con el ratón: se arrastran a cualquier renglón del texto (y a un lado u otro) y se agrandan
  * o achican desde la esquina inferior derecha. También garantiza que siempre quede un renglón donde escribir antes y después.
  */
 const MEDIOS = "img, video, iframe";
@@ -35,8 +35,53 @@ function ponerLado(f: HTMLElement, lado: "izq" | "centro" | "der") {
   f.classList.remove(`${prefijo}izq`, `${prefijo}der`);
   if (lado === "centro") return;
   f.classList.add(`${prefijo}${lado}`);
-  // Una foto a un lado (con el texto alrededor) ocupa a lo sumo parte del renglón.
-  if (prefijo === "img-" && (!f.style.width || parseFloat(f.style.width) > 70)) f.style.width = "45%";
+  // A un lado (con el texto alrededor) ocupa a lo sumo parte del renglón. Las publicaciones incrustadas conservan su ancho.
+  if ((prefijo === "img-" || f.querySelector("video")) && (!f.style.width || parseFloat(f.style.width) > 70)) f.style.width = "45%";
+}
+
+/** Dónde caería lo que se arrastra: antes de un bloque, o partiendo un párrafo en la palabra que está bajo el puntero. */
+function destinoEn(raiz: HTMLElement, f: HTMLElement, x: number, y: number) {
+  const bloques = Array.from(raiz.children).filter((h) => h !== f) as HTMLElement[];
+  const bajo = bloques.find((h) => y < h.getBoundingClientRect().bottom);
+  if (!bajo) return { bloque: null as HTMLElement | null, corte: null as Range | null, linea: bloques.at(-1)?.getBoundingClientRect().bottom ?? raiz.getBoundingClientRect().top };
+  const r = bajo.getBoundingClientRect();
+  if (bajo.tagName === "P" && y > r.top && (bajo.textContent ?? "").trim()) {
+    const doc = raiz.ownerDocument;
+    const caja = raiz.getBoundingClientRect();
+    // Se mira el renglón, no la columna: así soltar a un costado no cambia la altura elegida.
+    const punto = doc.caretRangeFromPoint?.(Math.min(Math.max(x, r.left + 2), Math.min(r.right, caja.right) - 2), y);
+    const nodo = punto?.startContainer;
+    if (punto && nodo && nodo.nodeType === 3 && bajo.contains(nodo)) {
+      const texto = nodo.textContent ?? "";
+      let i = punto.startOffset;
+      while (i > 0 && !/\s/.test(texto[i - 1])) i--;
+      const antes = doc.createRange();
+      antes.setStart(bajo, 0);
+      antes.setEnd(nodo, i);
+      if (antes.toString().trim()) {
+        const corte = doc.createRange();
+        corte.setStart(nodo, i);
+        corte.setEnd(bajo, bajo.childNodes.length);
+        return { bloque: bajo, corte, linea: corte.getClientRects()[0]?.top ?? y };
+      }
+      return { bloque: bajo, corte: null, linea: r.top };
+    }
+  }
+  const despues = y > r.top + r.height / 2;
+  const bloque = despues ? (bloques[bloques.indexOf(bajo) + 1] ?? null) : bajo;
+  return { bloque, corte: null, linea: despues ? r.bottom : r.top };
+}
+
+/** Vuelve a unir el párrafo que se partió para meter la figura (el de arriba no cierra frase y el de abajo sigue en minúscula). */
+function reunirParrafo(f: HTMLElement) {
+  const a = f.previousElementSibling;
+  const b = f.nextElementSibling;
+  if (a?.tagName !== "P" || b?.tagName !== "P") return;
+  const antes = (a.textContent ?? "").trimEnd();
+  if (!antes || /[.!?:…"”»]$/.test(antes) || !/^\s*[a-záéíóúñü]/.test(b.textContent ?? "")) return;
+  if (!/\s$/.test(a.textContent ?? "")) a.append(" ");
+  a.append(...b.childNodes);
+  b.remove();
 }
 
 export function activarBloques(raiz: HTMLElement, alCambiar: () => void): () => void {
@@ -56,6 +101,7 @@ export function activarBloques(raiz: HTMLElement, alCambiar: () => void): () => 
     const redimensiona = enEsquina(f, e);
     const inicio = { x: e.clientX, y: e.clientY, ancho: f.getBoundingClientRect().width };
     let movido = false;
+    let guia: HTMLElement | null = null;
     const alMover = (m: PointerEvent) => {
       if (!movido && Math.hypot(m.clientX - inicio.x, m.clientY - inicio.y) < 6) return;
       movido = true;
@@ -64,24 +110,38 @@ export function activarBloques(raiz: HTMLElement, alCambiar: () => void): () => 
         if (pct >= 100) f.style.removeProperty("width");
         else f.style.width = `${pct}%`;
       } else {
+        if (!guia) reunirParrafo(f);
         f.style.opacity = "0.5";
         raiz.style.cursor = "grabbing";
+        if (!guia) {
+          guia = raiz.ownerDocument.createElement("div");
+          guia.style.cssText = "position:fixed;height:3px;border-radius:2px;background:#15803d;z-index:9999;pointer-events:none";
+          raiz.ownerDocument.body.appendChild(guia);
+        }
+        // La guía marca el renglón y el lado donde quedará.
+        const caja = raiz.getBoundingClientRect();
+        const tercio = (m.clientX - caja.left) / caja.width;
+        const ancho = caja.width * 0.45;
+        guia.style.top = `${destinoEn(raiz, f, m.clientX, m.clientY).linea - 1}px`;
+        guia.style.width = `${ancho}px`;
+        guia.style.left = `${tercio < 0.33 ? caja.left : tercio > 0.67 ? caja.right - ancho : caja.left + (caja.width - ancho) / 2}px`;
       }
     };
     const alSoltar = (s: PointerEvent) => {
       window.removeEventListener("pointermove", alMover);
       window.removeEventListener("pointerup", alSoltar);
+      guia?.remove();
       f.style.removeProperty("opacity");
       raiz.style.removeProperty("cursor");
       if (!movido) return;
       if (!redimensiona) {
-        // Va antes del primer bloque cuya mitad quede por debajo del puntero; si no hay, al final.
-        const destino = Array.from(raiz.children).find((h) => {
-          if (h === f) return false;
-          const r = h.getBoundingClientRect();
-          return s.clientY < r.top + r.height / 2;
-        });
-        if (destino) destino.before(f);
+        const { bloque, corte } = destinoEn(raiz, f, s.clientX, s.clientY);
+        if (bloque && corte) {
+          // El párrafo se parte en esa palabra y la foto o el video queda en medio.
+          const resto = bloque.cloneNode(false) as HTMLElement;
+          resto.appendChild(corte.extractContents());
+          bloque.after(f, resto);
+        } else if (bloque) bloque.before(f);
         else raiz.appendChild(f);
         const r = raiz.getBoundingClientRect();
         const x = (s.clientX - r.left) / r.width;
