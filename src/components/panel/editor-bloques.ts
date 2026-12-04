@@ -7,6 +7,8 @@ const esBloque = (n: Element | null) => !!n && n.tagName === "FIGURE";
 const esMovible = (f: Element) => !!f.querySelector(MEDIOS) && !f.classList.contains("lx-chart");
 const ESQUINA = 28;
 
+const aUnLado = (n: Element | null) => esBloque(n) && /(^| )(img|lx-embed)-(izq|der)( |$)/.test(n!.className);
+
 function renglon(doc: Document) {
   const p = doc.createElement("p");
   p.appendChild(doc.createElement("br"));
@@ -25,7 +27,9 @@ export function normalizarBloques(raiz: HTMLElement) {
   });
   for (const f of Array.from(raiz.children).filter(esBloque)) {
     if (esMovible(f)) f.setAttribute("contenteditable", "false");
-    if (!f.previousElementSibling || esBloque(f.previousElementSibling)) f.before(renglon(raiz.ownerDocument));
+    // Dos que van a un lado quedan seguidas (en la misma fila): no se mete un renglón entre ellas.
+    const pareja = aUnLado(f) && aUnLado(f.previousElementSibling);
+    if (!f.previousElementSibling || (esBloque(f.previousElementSibling) && !pareja)) f.before(renglon(raiz.ownerDocument));
     if (!f.nextElementSibling) f.after(renglon(raiz.ownerDocument));
   }
 }
@@ -37,6 +41,25 @@ function ponerLado(f: HTMLElement, lado: "izq" | "centro" | "der") {
   f.classList.add(`${prefijo}${lado}`);
   // A un lado (con el texto alrededor) ocupa a lo sumo parte del renglón. Las publicaciones incrustadas conservan su ancho.
   if ((prefijo === "img-" || f.querySelector("video")) && (!f.style.width || parseFloat(f.style.width) > 70)) f.style.width = "45%";
+}
+
+/** La foto o el video junto al que se está soltando (a la misma altura, a su izquierda o derecha). */
+function vecinaDe(raiz: HTMLElement, f: HTMLElement, x: number, y: number) {
+  for (const h of Array.from(raiz.children) as HTMLElement[]) {
+    if (h === f || !esBloque(h) || !esMovible(h)) continue;
+    const r = h.getBoundingClientRect();
+    if (y > r.top && y < r.bottom && (x < r.left || x > r.right)) return { figura: h, despues: x > r.right, r };
+  }
+  return null;
+}
+
+/** Pone las dos en la misma fila, parejas por arriba; si juntas no caben, cada una toma casi la mitad. */
+function emparejar(raiz: HTMLElement, f: HTMLElement, vecina: HTMLElement, despues: boolean) {
+  const pct = (n: HTMLElement) => (n.getBoundingClientRect().width / raiz.clientWidth) * 100;
+  if (pct(f) + pct(vecina) > 94) for (const n of [f, vecina]) n.style.width = "47%";
+  if (despues) vecina.after(f);
+  else vecina.before(f);
+  for (const n of [vecina, f]) ponerLado(n, "izq");
 }
 
 /** Dónde caería lo que se arrastra: antes de un bloque, o partiendo un párrafo en la palabra que está bajo el puntero. */
@@ -122,6 +145,16 @@ export function activarBloques(raiz: HTMLElement, alCambiar: () => void): () => 
         const caja = raiz.getBoundingClientRect();
         const tercio = (m.clientX - caja.left) / caja.width;
         const ancho = caja.width * 0.45;
+        const vecina = vecinaDe(raiz, f, m.clientX, m.clientY);
+        if (vecina) {
+          // Guía vertical: quedará al lado de esa foto o video.
+          guia.style.top = `${vecina.r.top}px`;
+          guia.style.height = `${vecina.r.height}px`;
+          guia.style.width = "3px";
+          guia.style.left = `${vecina.despues ? vecina.r.right + 6 : vecina.r.left - 9}px`;
+          return;
+        }
+        guia.style.height = "3px";
         guia.style.top = `${destinoEn(raiz, f, m.clientX, m.clientY).linea - 1}px`;
         guia.style.width = `${ancho}px`;
         guia.style.left = `${tercio < 0.33 ? caja.left : tercio > 0.67 ? caja.right - ancho : caja.left + (caja.width - ancho) / 2}px`;
@@ -135,17 +168,21 @@ export function activarBloques(raiz: HTMLElement, alCambiar: () => void): () => 
       raiz.style.removeProperty("cursor");
       if (!movido) return;
       if (!redimensiona) {
-        const { bloque, corte } = destinoEn(raiz, f, s.clientX, s.clientY);
-        if (bloque && corte) {
-          // El párrafo se parte en esa palabra y la foto o el video queda en medio.
-          const resto = bloque.cloneNode(false) as HTMLElement;
-          resto.appendChild(corte.extractContents());
-          bloque.after(f, resto);
-        } else if (bloque) bloque.before(f);
-        else raiz.appendChild(f);
-        const r = raiz.getBoundingClientRect();
-        const x = (s.clientX - r.left) / r.width;
-        ponerLado(f, x < 0.33 ? "izq" : x > 0.67 ? "der" : "centro");
+        const vecina = vecinaDe(raiz, f, s.clientX, s.clientY);
+        if (vecina) emparejar(raiz, f, vecina.figura, vecina.despues);
+        else {
+          const { bloque, corte } = destinoEn(raiz, f, s.clientX, s.clientY);
+          if (bloque && corte) {
+            // El párrafo se parte en esa palabra y la foto o el video queda en medio.
+            const resto = bloque.cloneNode(false) as HTMLElement;
+            resto.appendChild(corte.extractContents());
+            bloque.after(f, resto);
+          } else if (bloque) bloque.before(f);
+          else raiz.appendChild(f);
+          const r = raiz.getBoundingClientRect();
+          const x = (s.clientX - r.left) / r.width;
+          ponerLado(f, x < 0.33 ? "izq" : x > 0.67 ? "der" : "centro");
+        }
       }
       if (!f.getAttribute("style")) f.removeAttribute("style");
       normalizarBloques(raiz);
