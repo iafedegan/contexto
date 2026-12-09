@@ -20,7 +20,7 @@ import { ArticleHero, ARTICLE_BODY_CLASS } from "@/components/article/article-he
 import { JsonLd } from "@/components/json-ld";
 import { SiteShell } from "@/components/site-shell";
 import { getSiteTheme } from "@/lib/site-theme";
-import { CoverArt } from "@/components/cover-art";
+import { CoverArt, FotoAutoajuste } from "@/components/cover-art";
 import { getPublishedArticleBySlug, type FullArticle } from "@/lib/content";
 import { relatedContent } from "@/lib/search";
 import { articleMetadata, breadcrumbJsonLd, newsArticleJsonLd, repiteTitular } from "@/lib/seo";
@@ -226,18 +226,8 @@ export function ArticleDocument({
           ) : a.coverImageUrl ? (
             <>
               {/* Autoajuste: la foto se ve ENTERA, sin recortes, sea cual sea su tamaño (un banner muy ancho con texto ya no pierde los bordes).
-                  El espacio que sobre lo llena la misma foto desenfocada; mismo `src`, `sizes` y calidad, así que el navegador la descarga una sola vez. */}
-              <Image src={a.coverImageUrl} alt="" aria-hidden fill sizes="(min-width: 1280px) 1200px, 100vw" quality={75} className="scale-110 object-cover blur-2xl brightness-[0.65]" />
-              <Image
-                src={a.coverImageUrl}
-                alt={a.coverImageAlt ?? a.title}
-                fill
-                priority
-                fetchPriority="high"
-                sizes="(min-width: 1280px) 1200px, 100vw"
-                quality={75}
-                className="object-contain"
-              />
+                  El espacio que sobre lo llena la misma foto desenfocada (FotoAutoajuste: la baja una sola vez y más nítida en pantallas grandes). */}
+              <FotoAutoajuste src={a.coverImageUrl} alt={a.coverImageAlt ?? a.title} sizes="(min-width: 1280px) 1200px, 100vw" />
             </>
           ) : (
             <CoverArt seed={a.slug} label={a.categoryName ?? a.title} className="text-[7rem]" />

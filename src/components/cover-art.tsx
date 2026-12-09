@@ -1,6 +1,6 @@
 import Image, { getImageProps } from "next/image";
 import { preload } from "react-dom";
-import { srcSetHasta } from "@/lib/imagen-optimizada";
+import { CALIDAD_ESCRITORIO, srcSetHasta } from "@/lib/imagen-optimizada";
 
 const MOVIL = "(max-width: 767px)";
 // En el celular la foto principal se pide como si ocupara el 88 % del ancho y sin pasar de 828 px. Así un teléfono común (pantalla de
@@ -27,6 +27,46 @@ function FotoPrincipal({ src, alt, sizes }: { src: string; alt: string; sizes: s
       {/* Las props de next/image (incluido el `alt`) para la versión de escritorio; la del celular la elige <source>. */}
       <img {...grande} alt={alt} loading="eager" fetchPriority="high" className="object-cover" />
     </picture>
+  );
+}
+
+/**
+ * Foto principal de una nota, entera (`object-contain`) sobre ella misma desenfocada. En pantallas grandes se pide con `CALIDAD_ESCRITORIO`:
+ * a 1200-1920 px la de 75 se veía pixelada (sobre todo una infografía con texto). En el celular se queda como estaba (75, `100vw`), que es la
+ * foto que el teléfono baja antes de mostrar la nota (el LCP). Las dos capas usan las mismas direcciones: el navegador la baja una sola vez.
+ */
+export function FotoAutoajuste({ src, alt, sizes }: { src: string; alt: string; sizes: string }) {
+  const { props: grande } = getImageProps({ src, alt, fill: true, sizes, quality: CALIDAD_ESCRITORIO });
+  const { props: chica } = getImageProps({ src, alt, fill: true, sizes: "100vw", quality: 75 });
+  if (!grande.srcSet || !chica.srcSet) {
+    return (
+      <>
+        <Image src={src} alt="" aria-hidden fill sizes={sizes} quality={75} className="scale-110 object-cover blur-2xl brightness-[0.65]" />
+        <Image src={src} alt={alt} fill priority fetchPriority="high" sizes={sizes} quality={75} className="object-contain" />
+      </>
+    );
+  }
+  // Dentro de <picture> React no la precarga solo: cada versión se precarga en su tipo de pantalla.
+  preload(chica.src, { as: "image", imageSrcSet: chica.srcSet, imageSizes: "100vw", media: MOVIL, fetchPriority: "high" });
+  preload(grande.src, { as: "image", imageSrcSet: grande.srcSet, imageSizes: sizes, media: "(min-width: 768px)", fetchPriority: "high" });
+  const capa = (fondo: boolean) => (
+    <picture>
+      <source media={MOVIL} srcSet={chica.srcSet} sizes="100vw" />
+      <img
+        {...grande}
+        alt={fondo ? "" : alt}
+        aria-hidden={fondo || undefined}
+        loading="eager"
+        fetchPriority="high"
+        className={fondo ? "scale-110 object-cover blur-2xl brightness-[0.65]" : "object-contain"}
+      />
+    </picture>
+  );
+  return (
+    <>
+      {capa(true)}
+      {capa(false)}
+    </>
   );
 }
 
