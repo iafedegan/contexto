@@ -1,5 +1,6 @@
 import { InteractiveChart } from "@/components/interactive-chart";
 import { decodeSpec } from "@/lib/chart-svg";
+import { quitarPiesDeEjemplo } from "@/lib/embeds";
 import { optimizarFotosDelCuerpo } from "@/lib/imagen-optimizada";
 
 // Patrón de las figuras de gráfica que inserta el asistente en el cuerpo.
@@ -66,7 +67,7 @@ export function marcarFirma(html: string): string {
 }
 
 export function ArticleBody({ html: crudo, className }: { html: string; className?: string }) {
-  const html = optimizarFotosDelCuerpo(marcarFirma(envolverTablas(fuentesDesplegables(marcadoresAGraficas(altoDeRedes(crudo))))));
+  const html = optimizarFotosDelCuerpo(marcarFirma(envolverTablas(fuentesDesplegables(marcadoresAGraficas(altoDeRedes(quitarPiesDeEjemplo(crudo)))))));
   const parts: React.ReactNode[] = [];
   let last = 0;
   let k = 0;
