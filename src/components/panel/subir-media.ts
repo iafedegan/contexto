@@ -39,18 +39,20 @@ export async function aWebpEnNavegador(file: File): Promise<File> {
 }
 
 /**
- * Sube una imagen o un video desde el navegador y devuelve su dirección pública. Los pequeños pasan por la acción
+ * Sube una imagen o un video (o, con `documento`, un PDF, Word, Excel…) desde el navegador y devuelve su dirección pública. Los pequeños pasan por la acción
  * `uploadMedia`; los grandes (hasta 25 MB) se envían directo a Supabase Storage con una dirección firmada y después se
  * confirman: la función de Vercel no admite cuerpos de más de ~4,5 MB, así que no podían pasar por ella.
  */
-export async function subirMedia(original: File): Promise<UploadResult> {
-  const file = await aWebpEnNavegador(original);
+export async function subirMedia(original: File, opciones: { documento?: boolean } = {}): Promise<UploadResult> {
+  const documento = opciones.documento === true;
+  const file = documento ? original : await aWebpEnNavegador(original);
   if (file.size <= MAX_POR_ACCION) {
     const fd = new FormData();
     fd.set("file", file);
+    if (documento) fd.set("documento", "1");
     return uploadMedia(fd);
   }
-  const preparada = await prepararSubidaMedia({ name: file.name, type: file.type, size: file.size });
+  const preparada = await prepararSubidaMedia({ name: file.name, type: file.type, size: file.size, documento });
   if (!preparada.ok) return preparada;
   // Mismo `cache-control` que las subidas del servidor (CACHE_CONTROL_MEDIA en media-storage.ts, que es solo del servidor).
   const put = await fetch(preparada.uploadUrl, { method: "PUT", headers: { "content-type": file.type, "cache-control": "max-age=31536000" }, body: file });

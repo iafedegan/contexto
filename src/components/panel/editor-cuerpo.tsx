@@ -4,9 +4,10 @@ import { cambiosDeNota } from "@/app/panel/(app)/articulos/comentarios-actions";
 import { COLORES_PERSONA } from "@/components/panel/control-cambios";
 import type { ControlDeCambios } from "@/lib/versiones-notas";
 import { useLayoutEffect, useRef, useState, useEffect } from "react";
-import { BarChart3, Bold, Clapperboard, Highlighter, Images, Italic, Link2, List, ListOrdered, Minus, MessageSquareQuote, Quote, Redo2, RemoveFormatting, Replace, Search, Sparkles, Strikethrough, Subscript, Superscript, Table, Underline, Undo2, Unlink, Upload, Video, ZoomIn, ZoomOut } from "lucide-react";
+import { BarChart3, Bold, Clapperboard, FileDown, Highlighter, Images, Italic, Link2, List, ListOrdered, Minus, MessageSquareQuote, Quote, Redo2, RemoveFormatting, Replace, Search, Sparkles, Strikethrough, Subscript, Superscript, Table, Underline, Undo2, Unlink, Upload, Video, ZoomIn, ZoomOut } from "lucide-react";
 import { decodeSpec, renderChartSvg, svgDataUri } from "@/lib/chart-svg";
 import { escapeHtml } from "@/lib/escape";
+import { DOCUMENTOS, mimeDocumentoPorNombre } from "@/lib/media-firma";
 import { EmbedAltura } from "@/components/embed-altura";
 import { FacebookIcon, InstagramIcon, LinkedinIcon, TiktokIcon, XIcon, YoutubeIcon } from "@/components/social-icons";
 import { embedDeCodigo, embedHtml, incrustarEnlaces, NOMBRE_EMBED, parseEmbed, type Embed } from "@/lib/embeds";
@@ -378,6 +379,26 @@ export function EditorCuerpo({
     setEstadoVideo({ subiendo: false, error: "" });
     insertarVideoDeBiblioteca(r.url, nombre);
   };
+  // Documento para descargar (PDF, Word, Excel…): se sube y queda en la nota como un enlace que lo descarga con su nombre.
+  const entradaDocumento = useRef<HTMLInputElement>(null);
+  const [estadoDocumento, setEstadoDocumento] = useState<{ subiendo: boolean; error: string }>({ subiendo: false, error: "" });
+  const subirDocumento = async (original: File) => {
+    // Algunos navegadores no declaran el tipo de un Word o un Excel (o lo declaran genérico): se deduce de la extensión.
+    const tipo = DOCUMENTOS[original.type] ? original.type : mimeDocumentoPorNombre(original.name);
+    if (!tipo) return setEstadoDocumento({ subiendo: false, error: "Elige un PDF, Word, Excel, PowerPoint, OpenDocument o ZIP." });
+    const file = tipo === original.type ? original : new File([original], original.name, { type: tipo });
+    setEstadoDocumento({ subiendo: true, error: "" });
+    const r = await subirMedia(file, { documento: true }).catch(() => ({ ok: false as const, error: "Se cortó la conexión." }));
+    if (!r.ok) return setEstadoDocumento({ subiendo: false, error: r.error });
+    setEstadoDocumento({ subiendo: false, error: "" });
+    const nombre = file.name.replace(/\.[^.]+$/, "") || "Documento";
+    const peso = file.size < 1024 * 1024 ? `${Math.max(1, Math.round(file.size / 1024))} KB` : `${(file.size / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
+    // `?download=` hace que el almacenamiento lo entregue como descarga, con el nombre original.
+    const enlace = `${r.url}?download=${encodeURIComponent(file.name)}`;
+    restaurarRango();
+    orden("insertHTML", `<div class="lx-documento"><a href="${escapeHtml(enlace)}">Descargar: ${escapeHtml(nombre)} (${DOCUMENTOS[tipo].ext.toUpperCase()} · ${peso})</a></div><p><br></p>`);
+    if (caja.current) { normalizarBloques(caja.current); emitir(); }
+  };
   const abrirVideo = (red?: Embed["tipo"]) => {
     guardarRango();
     setVideo({ url: "https://", ancho: 100, error: "", red });
@@ -652,6 +673,9 @@ export function EditorCuerpo({
               <BotonTexto titulo="Poner un video de la biblioteca donde está el cursor" onClick={() => { guardarRango(); setVideosBiblioteca(true); }}><Video size={15} aria-hidden /> Video de biblioteca</BotonTexto>
               <input ref={entradaVideo} type="file" accept="video/mp4,video/webm" className="sr-only" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void subirVideo(f); }} />
               {estadoVideo.error && <span role="alert" className="text-xs text-[var(--danger,#b4442e)]">{estadoVideo.error}</span>}
+              <BotonTexto titulo="Subir un documento para descargar (PDF, Word, Excel, PowerPoint, OpenDocument o ZIP, hasta 25 MB) donde está el cursor" onClick={() => { if (estadoDocumento.subiendo) return; guardarRango(); entradaDocumento.current?.click(); }}><FileDown size={15} aria-hidden /> {estadoDocumento.subiendo ? "Subiendo documento…" : "Documento"}</BotonTexto>
+              <input ref={entradaDocumento} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.zip" className="sr-only" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void subirDocumento(f); }} />
+              {estadoDocumento.error && <span role="alert" className="text-xs text-[var(--danger,#b4442e)]">{estadoDocumento.error}</span>}
               {imagenIA && <BotonTexto titulo="Generar con IA una imagen para el párrafo donde está el cursor" onClick={() => abrirImagen("ia")}><Sparkles size={15} aria-hidden /> Imagen con IA</BotonTexto>}
               <Boton titulo="Infografía por su dirección (a todo el ancho, con marco y su pie)" onClick={abrirInfografia}><BarChart3 size={15} /></Boton>
               <Boton titulo="Video o publicación de cualquier red (YouTube, Vimeo, X, Instagram, Facebook, TikTok, LinkedIn)" onClick={() => abrirVideo()}><Clapperboard size={15} /></Boton>

@@ -7,7 +7,7 @@
  */
 
 /** Lo que se sabe de un archivo reconocido. */
-export type TipoMedia = { mime: string; ext: string; kind: "imagen" | "video" };
+export type TipoMedia = { mime: string; ext: string; kind: "imagen" | "video" | "documento" };
 
 // ¿Los bytes desde `desde` coinciden con este texto ASCII?
 const ascii = (b: Uint8Array, desde: number, texto: string) => [...texto].every((c, i) => b[desde + i] === c.charCodeAt(0));
@@ -30,4 +30,46 @@ export function tipoPorFirma(b: Uint8Array): TipoMedia | null {
   // EBML (Matroska/WebM).
   if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return { mime: "video/webm", ext: "webm", kind: "video" };
   return null;
+}
+
+/**
+ * Documentos que se pueden adjuntar a una nota para que el lector los descargue, por el tipo que se declara al subirlos: su extensión
+ * y la familia de firma que deben tener sus primeros bytes. Office y OpenDocument nuevos son un ZIP por dentro (la firma no dice si es
+ * Word o Excel: eso lo dice el tipo declarado); los de Office viejos (.doc, .xls, .ppt) son un contenedor OLE.
+ */
+export const DOCUMENTOS: Record<string, { ext: string; firma: "pdf" | "zip" | "ole" }> = {
+  "application/pdf": { ext: "pdf", firma: "pdf" },
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": { ext: "docx", firma: "zip" },
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": { ext: "xlsx", firma: "zip" },
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": { ext: "pptx", firma: "zip" },
+  "application/vnd.oasis.opendocument.text": { ext: "odt", firma: "zip" },
+  "application/vnd.oasis.opendocument.spreadsheet": { ext: "ods", firma: "zip" },
+  "application/vnd.oasis.opendocument.presentation": { ext: "odp", firma: "zip" },
+  "application/zip": { ext: "zip", firma: "zip" },
+  "application/msword": { ext: "doc", firma: "ole" },
+  "application/vnd.ms-excel": { ext: "xls", firma: "ole" },
+  "application/vnd.ms-powerpoint": { ext: "ppt", firma: "ole" },
+};
+
+/** Tipo de documento por extensión del nombre: algunos navegadores no declaran tipo (`file.type` vacío) para Word o Excel. */
+export function mimeDocumentoPorNombre(nombre: string): string | null {
+  const ext = /\.([a-z0-9]+)$/i.exec(nombre)?.[1]?.toLowerCase();
+  return Object.entries(DOCUMENTOS).find(([, d]) => d.ext === ext)?.[0] ?? null;
+}
+
+/**
+ * Tipo real de un documento para descargar: la firma decide la familia (PDF, ZIP u OLE) y el tipo declarado, cuál dentro de ella.
+ * `null` si el tipo declarado no es un documento admitido o si los bytes no son de esa familia (un HTML renombrado como .pdf no pasa).
+ */
+export function tipoDocumentoPorFirma(b: Uint8Array, declarado: string): TipoMedia | null {
+  const d = DOCUMENTOS[declarado];
+  if (!d || b.length < 8) return null;
+  const familia = ascii(b, 0, "%PDF-")
+    ? "pdf"
+    : b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04
+      ? "zip"
+      : [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1].every((x, i) => b[i] === x)
+        ? "ole"
+        : null;
+  return familia === d.firma ? { mime: declarado, ext: d.ext, kind: "documento" } : null;
 }

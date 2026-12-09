@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { tipoPorFirma, type TipoMedia } from "@/lib/media-firma";
+import { tipoDocumentoPorFirma, tipoPorFirma, type TipoMedia } from "@/lib/media-firma";
 
 /**
  * Acceso al almacenamiento de medios (bucket público «media» de Supabase Storage) por su API REST, sin el SDK. Un solo
@@ -97,7 +97,9 @@ export async function inspeccionarMedia(path: string): Promise<InspeccionMedia> 
   // Tamaño real: de `Content-Range: bytes 0-63/TOTAL` si hay rango; si no, de `Content-Length`.
   const rango = res.headers.get("content-range")?.match(/\/(\d+)$/)?.[1];
   const largo = rango ?? res.headers.get("content-length");
-  return { ok: true, tipo: tipoPorFirma(cabeza), contentType: (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase(), bytes: largo ? Number(largo) : null };
+  const contentType = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  // Un documento (PDF, Word…) se reconoce por su familia de firma más el tipo con que se sirve; el resto, solo por la firma.
+  return { ok: true, tipo: tipoPorFirma(cabeza) ?? tipoDocumentoPorFirma(cabeza, contentType), contentType, bytes: largo ? Number(largo) : null };
 }
 
 /** Borra un objeto del bucket. `true` si ya no existe. */

@@ -1576,6 +1576,11 @@ a {
 .prose figure img, .prose figure video { margin: 0; display: block; width: 100%; border-radius: var(--radius-lg); }
 /* Fotos del cuerpo envueltas en <picture> (versión nítida para escritorio, imagen-optimizada.ts): el envoltorio no cuenta para el diseño. */
 picture.foto-cuerpo { display: contents; }
+/* Documento para descargar (botón «Documento» del editor): una tarjeta con el enlace, en la nota y en el editor. */
+.lx-documento { margin: 1.5rem 0; }
+.lx-documento a { display: inline-flex; align-items: center; gap: .6rem; padding: .75rem 1rem; border: 1px solid color-mix(in oklch, currentColor 22%, transparent); border-radius: var(--radius-lg, .75rem); font-weight: 600; text-decoration: none; line-height: 1.35; }
+.lx-documento a::before { content: "⬇"; font-size: 1.1em; line-height: 1; }
+.lx-documento a:hover { border-color: currentColor; text-decoration: underline; }
 /* Foto con el texto alrededor (botón «Ajustar texto» del editor, como en Word). En el teléfono no cabe al lado: vuelve a ir sola, a todo el ancho. */
 .prose figure.img-izq, .prose figure.img-der { width: 45%; margin-top: 0.35rem; margin-bottom: 1rem; }
 .prose figure.img-izq { float: left; margin-right: 1.6rem; }
