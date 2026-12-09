@@ -40,6 +40,9 @@ test("optimizarFotosDelCuerpo: las fotos propias pasan por el optimizador y carg
   assert.ok(r.includes('src="/_next/image?url=https%3A%2F%2Fabc.supabase.co') && r.includes("&amp;w=828&amp;q=75"), r);
   assert.ok(r.includes(" 640w, ") && r.includes(" 1200w\"") && r.includes('sizes="(min-width: 800px) 720px, 100vw"'), r);
   assert.ok(r.includes('alt="Vaca"'), r);
+  // En pantallas grandes, versión de 1200 y 1920 px a calidad 90 (la de 75 se veía pixelada); en el celular, la de siempre.
+  assert.ok(r.startsWith('<p>Texto</p><picture class="foto-cuerpo"><source media="(min-width: 800px)" srcset="/_next/image?url='), r);
+  assert.ok(r.includes("&amp;w=1200&amp;q=90 1200w, ") && r.includes("&amp;w=1920&amp;q=90 1920w\" sizes=\"720px\">") && r.endsWith("></picture>"), r);
 });
 
 test("optimizarFotosDelCuerpo: deja como están las de otros sitios, los GIF y las que ya traen srcset o loading", () => {
@@ -47,6 +50,7 @@ test("optimizarFotosDelCuerpo: deja como están las de otros sitios, los GIF y l
   assert.equal(optimizarFotosDelCuerpo(otra), '<img loading="lazy" decoding="async" src="https://otro.com/a.jpg" alt="">');
   const gif = '<img src="https://abc.supabase.co/x/anim.gif">';
   assert.ok(!optimizarFotosDelCuerpo(gif).includes("_next/image"));
+  assert.ok(!optimizarFotosDelCuerpo(otra).includes("<picture") && !optimizarFotosDelCuerpo(gif).includes("<picture"));
   const conLoading = '<img loading="eager" src="https://abc.supabase.co/x/a.jpg">';
   assert.ok(!optimizarFotosDelCuerpo(conLoading).includes('loading="lazy"'));
 });
