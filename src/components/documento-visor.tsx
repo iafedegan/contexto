@@ -32,7 +32,7 @@ const NOMBRE_TIPO: Record<string, string> = {
 // Ampliaciones del PDF (1 = ajustado al ancho del visor).
 const ZOOMS = [0.75, 1, 1.25, 1.5, 2];
 // Densidad máxima con que se dibuja una página: más allá no se nota y gasta mucha memoria en el teléfono.
-const DENSIDAD_MAX = 1.5;
+const DENSIDAD_MAX = 1.25;
 
 /** Dirección del visor de Office para un archivo público (`embed` dentro de la nota, `view` a pantalla completa). */
 export const urlVisorOffice = (src: string, modo: "embed" | "view") => `${VISOR_OFFICE}/${modo}.aspx?src=${encodeURIComponent(src)}`;
@@ -86,7 +86,7 @@ function useAlAcercarse<T extends Element>(alVer: () => void, margen: string, ra
 function PaginaPdfVista({ doc, n, ancho, proporcion, raiz }: { doc: DocPdf; n: number; ancho: number; proporcion: number; raiz: Element | null }) {
   const [visible, setVisible] = useState(false);
   const alVer = useCallback(() => setVisible(true), []);
-  const caja = useAlAcercarse<HTMLDivElement>(alVer, "600px 0px", raiz);
+  const caja = useAlAcercarse<HTMLDivElement>(alVer, "3000px 0px", raiz);
   const lienzo = useRef<HTMLCanvasElement>(null);
   const [alto, setAlto] = useState(Math.round(ancho * proporcion));
   const [listo, setListo] = useState(false);
