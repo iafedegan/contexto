@@ -84,7 +84,9 @@ function useAlAcercarse<T extends Element>(alVer: () => void, margen: string, ra
 
 // Una página del PDF: un hueco con su proporción que se dibuja al acercarse (y se vuelve a dibujar si cambia el ancho o la ampliación).
 function PaginaPdfVista({ doc, n, ancho, proporcion, raiz }: { doc: DocPdf; n: number; ancho: number; proporcion: number; raiz: Element | null }) {
-  const [visible, setVisible] = useState(false);
+  // Las primeras páginas se dibujan de una vez (sin esperar al detector de pantalla); las demás, al acercarse.
+  const [visible, setVisible] = useState(n <= 3);
+  const [fallo, setFallo] = useState("");
   const alVer = useCallback(() => setVisible(true), []);
   const caja = useAlAcercarse<HTMLDivElement>(alVer, "3000px 0px", raiz);
   const lienzo = useRef<HTMLCanvasElement>(null);
@@ -111,8 +113,12 @@ function PaginaPdfVista({ doc, n, ancho, proporcion, raiz }: { doc: DocPdf; n: n
         tarea = pagina.render({ canvasContext: ctx, viewport: vista, transform: densidad !== 1 ? [densidad, 0, 0, densidad, 0, 0] : undefined });
         await tarea.promise;
         if (vivo) setListo(true);
-      } catch {
-        // Dibujo cancelado (cambió el ancho) o página dañada: el hueco queda en blanco y el resto del documento sigue.
+      } catch (e) {
+        // Dibujo cancelado (cambió el ancho): no es un fallo. Otro error se muestra en la página y en la consola.
+        if (vivo && (e as { name?: string })?.name !== "RenderingCancelledException") {
+          console.error("Visor de PDF, página", n, e);
+          setFallo(String((e as Error)?.message ?? e).slice(0, 140));
+        }
       }
     })();
     return () => {
@@ -124,7 +130,7 @@ function PaginaPdfVista({ doc, n, ancho, proporcion, raiz }: { doc: DocPdf; n: n
   return (
     <div ref={caja} data-pagina={n} className="lx-doc-pagina" style={{ width: ancho, height: alto }}>
       <canvas ref={lienzo} role="img" aria-label={`Página ${n}`} style={{ width: ancho, height: alto }} />
-      {!listo && <span className="lx-doc-cargando-pagina" aria-hidden>{n}</span>}
+      {!listo && <span className="lx-doc-cargando-pagina" role={fallo ? "alert" : undefined}>{fallo ? `No se pudo dibujar la página ${n}: ${fallo}` : n}</span>}
     </div>
   );
 }
