@@ -87,6 +87,20 @@ export function embedHtml(embed: Embed, titulo = "Vídeo", opciones: { ancho?: n
   ].join("\n");
 }
 
+// Textos de ejemplo que el panel pone en el pie al insertar una foto, un video o una publicación (comparados sin mayúsculas ni espacios de más).
+const PIES_DE_EJEMPLO = new Set(["pie · fuente", "pie del vídeo · fuente", "pie del vídeo", "pie de foto · crédito"]);
+
+/**
+ * Quita los pies que se quedaron con el texto de ejemplo del panel («Pie · Fuente»): en la nota publicada parecerían el pie real.
+ * Un pie que alguien escribió se deja tal cual.
+ */
+export function quitarPiesDeEjemplo(html: string): string {
+  return html.replace(/\s*<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/gi, (todo, contenido: string) => {
+    const texto = contenido.replace(/<[^>]+>/g, "").replace(/&middot;|&#183;/gi, "·").replace(/&nbsp;| /gi, " ").replace(/\s+/g, " ").trim().toLowerCase();
+    return PIES_DE_EJEMPLO.has(texto) ? "" : todo;
+  });
+}
+
 /**
  * Los párrafos que traen SOLO un enlace de video o de red social (pegado como texto o como enlace) se vuelven la publicación incrustada. Se usa al
  * pintar la nota y en el editor; lo que no es un servicio admitido queda como enlace.

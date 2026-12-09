@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { embedDeCodigo, incrustarCodigoPegado, incrustarEnlaces, parseEmbed } from "./embeds";
+import { embedDeCodigo, incrustarCodigoPegado, incrustarEnlaces, parseEmbed, quitarPiesDeEjemplo } from "./embeds";
 
 const CODIGO_X =
   '<blockquote class="twitter-tweet"><p lang="es" dir="ltr">¡Bienvenida sea la auditoría!</p>&mdash; José Félix Lafaurie (@jflafaurie) <a href="https://x.com/jflafaurie/status/2119773248007045544?ref_src=twsrc%5Etfw">November 9, 2026</a></blockquote> <script async src="https://platform.x.com/widgets.js" charset="utf-8"></script>';
@@ -30,4 +30,13 @@ test("el código de X que quedó como texto en la nota se reemplaza por la publi
 test("un párrafo con solo el enlace de YouTube se incrusta", () => {
   const r = incrustarEnlaces('<p><a href="https://www.youtube.com/live/_FGEH8PtcvI?si=x">https://www.youtube.com/live/_FGEH8PtcvI?si=x</a></p>');
   assert.match(r, /youtube-nocookie\.com\/embed\/_FGEH8PtcvI/);
+});
+
+test("no publica el pie de ejemplo que dejó el panel, pero sí el que escribió alguien", () => {
+  const conEjemplo = '<figure class="lx-embed lx-embed-social">\r\n  <iframe src="https://platform.twitter.com/embed/Tweet.html?id=1"></iframe>\r\n  <figcaption>Pie · Fuente</figcaption>\r\n</figure>';
+  assert.ok(!quitarPiesDeEjemplo(conEjemplo).includes("figcaption"));
+  assert.ok(quitarPiesDeEjemplo(conEjemplo).includes("<iframe"));
+  assert.ok(!quitarPiesDeEjemplo("<figure><video></video><figcaption> pie DEL vídeo &middot; fuente </figcaption></figure>").includes("figcaption"));
+  const escrito = "<figure><img src=\"a.jpg\"><figcaption>22 años, 22 logros · Fuente: X</figcaption></figure>";
+  assert.equal(quitarPiesDeEjemplo(escrito), escrito);
 });
