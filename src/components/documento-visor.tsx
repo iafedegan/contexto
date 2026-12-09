@@ -161,35 +161,40 @@ function VisorPdf({ src, nombre, figura }: { src: string; nombre: string; figura
     return () => document.removeEventListener("fullscreenchange", cambio);
   }, [figura]);
 
-  // Abre el documento cuando el visor se acerca a la pantalla.
+  // Abre el documento cuando el visor se acerca a la pantalla. El documento se cierra solo al salir de la nota: cerrarlo al pasar a
+  // «listo» (cuando cambia `estado`) dejaba a las páginas sin documento («this.messageHandler is null»).
+  const abierto = useRef<DocPdf | null>(null);
+  const carga = useRef<{ destroy(): Promise<void> } | null>(null);
+  const vivo = useRef(true);
+  useEffect(() => {
+    vivo.current = true;
+    return () => {
+      vivo.current = false;
+      if (abierto.current) void abierto.current.destroy();
+      else if (carga.current) void carga.current.destroy();
+    };
+  }, []);
   useEffect(() => {
     if (estado !== "cargando") return;
-    let vivo = true;
-    let abierto: DocPdf | null = null;
-    let carga: { destroy(): Promise<void> } | null = null;
     void (async () => {
       try {
         const m = await cargarPdfJs();
         const t = m.getDocument({ url: src, isEvalSupported: false, standardFontDataUrl: `${PDFJS}/standard_fonts/` });
-        carga = t;
+        carga.current = t;
         // Si no abre en 25 s (conexión mala o archivo dañado) se muestra el aviso en vez de dejar el giro para siempre.
-        abierto = await Promise.race([t.promise, new Promise<never>((_, no) => setTimeout(() => no(new Error("tiempo")), 25_000))]);
-        if (!vivo) return void abierto.destroy();
+        const d = await Promise.race([t.promise, new Promise<never>((_, no) => setTimeout(() => no(new Error("tiempo")), 25_000))]);
+        if (!vivo.current) return void d.destroy();
+        abierto.current = d;
         // Los huecos de todas las páginas toman la proporción de la primera; cada una se corrige al dibujarse.
-        const primera = (await abierto.getPage(1)).getViewport({ scale: 1 });
-        if (!vivo) return;
+        const primera = (await d.getPage(1)).getViewport({ scale: 1 });
+        if (!vivo.current) return;
         setProporcion(primera.height / primera.width);
-        setDoc(abierto);
+        setDoc(d);
         setEstado("listo");
       } catch {
-        if (vivo) setEstado("error");
+        if (vivo.current) setEstado("error");
       }
     })();
-    return () => {
-      vivo = false;
-      if (abierto) void abierto.destroy();
-      else if (carga) void carga.destroy();
-    };
   }, [estado, src]);
 
   // Ancho disponible para las páginas (cambia al girar el teléfono o al pasar a pantalla completa).
