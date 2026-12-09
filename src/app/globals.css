@@ -1581,6 +1581,45 @@ picture.foto-cuerpo { display: contents; }
 .lx-documento a { display: inline-flex; align-items: center; gap: .6rem; padding: .75rem 1rem; border: 1px solid color-mix(in oklch, currentColor 22%, transparent); border-radius: var(--radius-lg, .75rem); font-weight: 600; text-decoration: none; line-height: 1.35; }
 .lx-documento a::before { content: "⬇"; font-size: 1.1em; line-height: 1; }
 .lx-documento a:hover { border-color: currentColor; text-decoration: underline; }
+/* Documento con visor en la nota publicada (documento-visor.tsx): tarjeta con nombre, tipo, peso y botones; debajo, las páginas. */
+.lx-doc { margin: 2.4rem 0; border: 1px solid var(--border); border-radius: var(--radius-lg, .9rem); background: var(--surface, var(--bg)); overflow: hidden; color: var(--fg); }
+.lx-doc-cabeza { display: flex; align-items: center; gap: .85rem; padding: .85rem 1rem; flex-wrap: wrap; }
+.lx-doc-icono { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex: none; border-radius: .6rem; background: color-mix(in oklch, var(--accent) 14%, transparent); color: var(--accent); }
+.lx-doc-icono small { position: absolute; bottom: -.35rem; right: -.4rem; padding: .05rem .3rem; border-radius: .3rem; background: var(--accent); color: var(--accent-fg, #fff); font-size: .58rem; font-weight: 700; letter-spacing: .03em; line-height: 1.3; }
+.lx-doc-datos { display: flex; flex-direction: column; min-width: 0; flex: 1 1 12rem; gap: .1rem; }
+.lx-doc-datos strong { font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.lx-doc-datos small { font-size: .8rem; color: var(--fg-muted); }
+.lx-doc-acciones { display: flex; gap: .5rem; flex-wrap: wrap; }
+.lx-doc .lx-doc-boton { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; padding: .45rem .95rem; border: 1px solid var(--border); border-radius: 999px; font-size: .875rem; font-weight: 600; line-height: 1; text-decoration: none; color: var(--fg); background: transparent; transition: border-color .15s, background-color .15s; }
+.lx-doc .lx-doc-boton:hover { border-color: var(--accent); color: var(--accent); }
+.lx-doc .lx-doc-boton-principal { background: var(--accent); border-color: var(--accent); color: var(--accent-fg, #fff); }
+.lx-doc .lx-doc-boton-principal:hover { color: var(--accent-fg, #fff); filter: brightness(1.08); }
+.lx-doc-visor { border-top: 1px solid var(--border); background: color-mix(in oklch, var(--fg) 6%, var(--bg)); }
+.lx-doc-barra { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .4rem .75rem; border-bottom: 1px solid var(--border); background: var(--surface, var(--bg)); font-size: .8rem; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.lx-doc-barra-grupo { display: inline-flex; align-items: center; gap: .15rem; }
+.lx-doc-barra button { display: inline-grid; place-items: center; min-width: 2.25rem; height: 2.25rem; padding: 0 .4rem; border-radius: .5rem; color: var(--fg); background: transparent; font: inherit; font-weight: 600; cursor: pointer; }
+.lx-doc-barra button:hover:not(:disabled) { background: color-mix(in oklch, var(--fg) 8%, transparent); }
+.lx-doc-barra button:disabled { opacity: .35; cursor: default; }
+.lx-doc-barra .lx-doc-zoom { min-width: 3.4rem; font-size: .78rem; }
+.lx-doc-paginas { display: flex; flex-direction: column; align-items: center; gap: .75rem; max-height: min(80vh, 56rem); overflow: auto; padding: .75rem; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.lx-doc-paginas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.lx-doc-pagina { position: relative; flex: none; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .18), 0 4px 14px rgb(0 0 0 / .08); border-radius: 2px; }
+.lx-doc-pagina canvas { display: block; }
+.lx-doc-cargando-pagina { position: absolute; inset: 0; display: grid; place-items: center; color: #9aa0a6; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.lx-doc-aviso { display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 14rem; margin: 0; padding: 1.5rem; text-align: center; font-size: .9rem; color: var(--fg-muted); }
+.lx-doc-giro { width: 1.1rem; height: 1.1rem; border: 2px solid color-mix(in oklch, var(--fg-muted) 35%, transparent); border-top-color: var(--accent); border-radius: 50%; animation: lx-doc-giro .8s linear infinite; }
+@keyframes lx-doc-giro { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lx-doc-giro { animation-duration: 2.4s; } }
+.lx-doc-office { display: block; width: 100%; height: min(78vh, 52rem); border: 0; background: #fff; }
+.lx-doc:fullscreen { display: flex; flex-direction: column; border-radius: 0; margin: 0; }
+.lx-doc:fullscreen .lx-doc-visor { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.lx-doc:fullscreen .lx-doc-paginas { max-height: none; flex: 1; }
+@media (max-width: 640px) {
+  .lx-doc-cabeza { padding: .75rem; }
+  .lx-doc-acciones { width: 100%; }
+  .lx-doc .lx-doc-boton { flex: 1; justify-content: center; }
+  .lx-doc-paginas { max-height: 72vh; padding: .5rem; gap: .5rem; }
+}
 /* Foto con el texto alrededor (botón «Ajustar texto» del editor, como en Word). En el teléfono no cabe al lado: vuelve a ir sola, a todo el ancho. */
 .prose figure.img-izq, .prose figure.img-der { width: 45%; margin-top: 0.35rem; margin-bottom: 1rem; }
 .prose figure.img-izq { float: left; margin-right: 1.6rem; }

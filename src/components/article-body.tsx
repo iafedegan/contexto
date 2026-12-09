@@ -1,3 +1,4 @@
+import { DocumentoVisor } from "@/components/documento-visor";
 import { InteractiveChart } from "@/components/interactive-chart";
 import { decodeSpec } from "@/lib/chart-svg";
 import { quitarPiesDeEjemplo } from "@/lib/embeds";
@@ -5,6 +6,33 @@ import { optimizarFotosDelCuerpo } from "@/lib/imagen-optimizada";
 
 // Patrón de las figuras de gráfica que inserta el asistente en el cuerpo.
 const CHART_FIGURE = /<figure\b[^>]*\bdata-chart="([\w-]+)"[^>]*>([\s\S]*?)<\/figure>/g;
+// Documento adjunto (botón «Documento» del editor): `<div class="lx-documento"><a href="…?download=…">Descargar: Nombre (PDF · 1,2 MB)</a></div>`.
+const DOCUMENTO = /<div class="lx-documento"[^>]*>\s*<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>\s*<\/div>/g;
+
+// Texto plano de un fragmento de HTML ya saneado.
+const textoPlano = (html: string) =>
+  html.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
+
+/**
+ * Datos del documento de un enlace de descarga: el archivo (sin `?download=`), su extensión, el nombre y el peso que escribió el editor.
+ * Solo los del almacenamiento del sitio (`/object/public/media/`); cualquier otro enlace se deja como enlace.
+ */
+export function datosDocumento(href: string, texto: string): { src: string; descarga: string; nombre: string; ext: string; peso?: string } | null {
+  const descarga = href.replace(/&amp;/g, "&");
+  let u: URL;
+  try {
+    u = new URL(descarga);
+  } catch {
+    return null;
+  }
+  const ext = /\.([a-z0-9]{2,5})$/i.exec(u.pathname)?.[1]?.toLowerCase();
+  if (u.protocol !== "https:" || !ext || !u.pathname.includes("/storage/v1/object/public/media/")) return null;
+  const archivo = u.searchParams.get("download");
+  u.search = "";
+  const m = /^Descargar:\s*([\s\S]*?)\s*\(([^()]*?)\s*·\s*([^()]*?)\)$/.exec(textoPlano(texto));
+  const nombre = m?.[1] || archivo?.replace(/\.[^.]+$/, "") || "Documento";
+  return { src: u.toString(), descarga, nombre, ext, peso: m?.[3] || undefined };
+}
 
 /**
  * Las tablas de las notas (precios por categoría, resultados de subastas…) son
@@ -68,16 +96,27 @@ export function marcarFirma(html: string): string {
 
 export function ArticleBody({ html: crudo, className }: { html: string; className?: string }) {
   const html = optimizarFotosDelCuerpo(marcarFirma(envolverTablas(fuentesDesplegables(marcadoresAGraficas(altoDeRedes(quitarPiesDeEjemplo(crudo)))))));
-  const parts: React.ReactNode[] = [];
-  let last = 0;
-  let k = 0;
+  // Gráficas interactivas y documentos con visor, en el orden en que aparecen; el resto del HTML va tal cual entre ellos.
+  const piezas: { inicio: number; fin: number; nodo: (key: number) => React.ReactNode }[] = [];
   for (const m of html.matchAll(CHART_FIGURE)) {
     const spec = decodeSpec(m[1]);
     if (!spec) continue;
-    if (m.index! > last) parts.push(<div key={k++} className="contents" dangerouslySetInnerHTML={{ __html: html.slice(last, m.index) }} />);
     const caption = /<figcaption[^>]*>([\s\S]*?)<\/figcaption>/.exec(m[2])?.[1];
-    parts.push(<InteractiveChart key={k++} spec={spec} caption={caption} />);
-    last = m.index! + m[0].length;
+    piezas.push({ inicio: m.index!, fin: m.index! + m[0].length, nodo: (key) => <InteractiveChart key={key} spec={spec} caption={caption} /> });
+  }
+  for (const m of html.matchAll(DOCUMENTO)) {
+    const d = datosDocumento(m[1], m[2]);
+    if (d) piezas.push({ inicio: m.index!, fin: m.index! + m[0].length, nodo: (key) => <DocumentoVisor key={key} {...d} /> });
+  }
+  piezas.sort((a, b) => a.inicio - b.inicio);
+  const parts: React.ReactNode[] = [];
+  let last = 0;
+  let k = 0;
+  for (const p of piezas) {
+    if (p.inicio < last) continue;
+    if (p.inicio > last) parts.push(<div key={k++} className="contents" dangerouslySetInnerHTML={{ __html: html.slice(last, p.inicio) }} />);
+    parts.push(p.nodo(k++));
+    last = p.fin;
   }
   if (!parts.length) return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
   if (last < html.length) parts.push(<div key={k++} className="contents" dangerouslySetInnerHTML={{ __html: html.slice(last) }} />);

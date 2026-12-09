@@ -59,10 +59,10 @@ export function cabeceraCsp(
       ["'self'", "https://www.google-analytics.com", "https://*.google-analytics.com", "https://*.analytics.google.com", "https://www.googletagmanager.com", "https://challenges.cloudflare.com", "https://cdn.jsdelivr.net", "https://*.supabase.co", "https://*.doubleclick.net", "https://*.googlesyndication.com", "https://*.google.com", "https://*.adtrafficquality.google"],
       "CSP_CONNECT_SRC_EXTRA",
     ),
-    // 'self': el editor de portada enmarca /vista-portada del propio sitio.
+    // 'self': el editor de portada enmarca /vista-portada del propio sitio. *.officeapps.live.com: visor de Word, Excel y PowerPoint adjuntos a una nota (documento-visor.tsx).
     dir(
       "frame-src",
-      ["'self'", "https://www.youtube-nocookie.com", "https://player.vimeo.com", "https://w.soundcloud.com", "https://static.contextoganadero.com", "https://platform.twitter.com", "https://www.instagram.com", "https://www.facebook.com", "https://www.tiktok.com", "https://www.linkedin.com", "https://challenges.cloudflare.com", "https://www.googletagmanager.com", "https://*.doubleclick.net", "https://*.googlesyndication.com", "https://*.google.com", "https://*.adtrafficquality.google"],
+      ["'self'", "https://www.youtube-nocookie.com", "https://player.vimeo.com", "https://w.soundcloud.com", "https://static.contextoganadero.com", "https://platform.twitter.com", "https://www.instagram.com", "https://www.facebook.com", "https://www.tiktok.com", "https://www.linkedin.com", "https://challenges.cloudflare.com", "https://www.googletagmanager.com", "https://*.doubleclick.net", "https://*.googlesyndication.com", "https://*.google.com", "https://*.adtrafficquality.google", "https://*.officeapps.live.com"],
       "CSP_FRAME_SRC_EXTRA",
     ),
     "worker-src 'self' blob:",
