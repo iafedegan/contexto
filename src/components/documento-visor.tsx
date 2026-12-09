@@ -6,14 +6,14 @@ import { Download, ExternalLink, FileText, Maximize2, Minus, Plus } from "lucide
 /**
  * Documento adjunto a una nota (botón «Documento» del editor): una tarjeta con su nombre, tipo y peso, el botón de descargar y, debajo,
  * el visor para leerlo sin salir de la nota.
- *  - PDF: pdf.js dibuja las páginas en el navegador. Se baja de jsDelivr (como Leaflet de unpkg: no entra al paquete del sitio) y SOLO
+ *  - PDF: pdf.js dibuja las páginas en el navegador. Se sirve desde /public/pdfjs (mismo origen: sin CSP ni terceros) y SOLO
  *    en las notas que traen un PDF, cuando el lector se acerca al visor. Cada página se dibuja al acercarse a ella.
  *  - Word, Excel y PowerPoint: el visor de Office en línea (necesita que el archivo sea público, como los del almacenamiento).
  *  - OpenDocument y ZIP: solo la tarjeta con la descarga.
  */
 
 // Versión fija y compilación «legacy» (funciona también en Safari de iPhone viejos): un cambio de pdf.js no llega sin probarlo.
-const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38";
+const PDFJS = "/pdfjs";
 const VISOR_OFFICE = "https://view.officeapps.live.com/op";
 const OFFICE = new Set(["doc", "docx", "xls", "xlsx", "ppt", "pptx"]);
 const NOMBRE_TIPO: Record<string, string> = {
@@ -32,7 +32,7 @@ const NOMBRE_TIPO: Record<string, string> = {
 // Ampliaciones del PDF (1 = ajustado al ancho del visor).
 const ZOOMS = [0.75, 1, 1.25, 1.5, 2];
 // Densidad máxima con que se dibuja una página: más allá no se nota y gasta mucha memoria en el teléfono.
-const DENSIDAD_MAX = 2;
+const DENSIDAD_MAX = 1.5;
 
 /** Dirección del visor de Office para un archivo público (`embed` dentro de la nota, `view` a pantalla completa). */
 export const urlVisorOffice = (src: string, modo: "embed" | "view") => `${VISOR_OFFICE}/${modo}.aspx?src=${encodeURIComponent(src)}`;
@@ -50,15 +50,8 @@ type PdfJs = {
 let cargaPdfJs: Promise<PdfJs> | null = null;
 // Carga pdf.js una sola vez por página (aunque la nota traiga varios PDF).
 function cargarPdfJs(): Promise<PdfJs> {
-  cargaPdfJs ??= import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${PDFJS}/legacy/build/pdf.min.mjs`).then((m: PdfJs) => {
-    const worker = `${PDFJS}/legacy/build/pdf.worker.min.mjs`;
-    try {
-      // El worker arranca desde un blob (la CSP admite `worker-src blob:`) que importa el de jsDelivr (admitido en `script-src`).
-      const blob = new Blob([`import "${worker}";`], { type: "text/javascript" });
-      m.GlobalWorkerOptions.workerPort = new Worker(URL.createObjectURL(blob), { type: "module" });
-    } catch {
-      m.GlobalWorkerOptions.workerSrc = worker;
-    }
+  cargaPdfJs ??= import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${PDFJS}/pdf.min.mjs`).then((m: PdfJs) => {
+    m.GlobalWorkerOptions.workerSrc = `${PDFJS}/pdf.worker.min.mjs`;
     return m;
   });
   cargaPdfJs.catch(() => {
@@ -93,7 +86,7 @@ function useAlAcercarse<T extends Element>(alVer: () => void, margen: string, ra
 function PaginaPdfVista({ doc, n, ancho, proporcion, raiz }: { doc: DocPdf; n: number; ancho: number; proporcion: number; raiz: Element | null }) {
   const [visible, setVisible] = useState(false);
   const alVer = useCallback(() => setVisible(true), []);
-  const caja = useAlAcercarse<HTMLDivElement>(alVer, "900px 0px", raiz);
+  const caja = useAlAcercarse<HTMLDivElement>(alVer, "600px 0px", raiz);
   const lienzo = useRef<HTMLCanvasElement>(null);
   const [alto, setAlto] = useState(Math.round(ancho * proporcion));
   const [listo, setListo] = useState(false);
@@ -140,7 +133,7 @@ function PaginaPdfVista({ doc, n, ancho, proporcion, raiz }: { doc: DocPdf; n: n
 function VisorPdf({ src, nombre, figura }: { src: string; nombre: string; figura: React.RefObject<HTMLElement | null> }) {
   const [estado, setEstado] = useState<"espera" | "cargando" | "listo" | "error">("espera");
   const empezar = useCallback(() => setEstado((e) => (e === "espera" ? "cargando" : e)), []);
-  const zona = useAlAcercarse<HTMLDivElement>(empezar, "600px 0px");
+  const zona = useAlAcercarse<HTMLDivElement>(empezar, "1600px 0px");
   const paginas = useRef<HTMLDivElement | null>(null);
   // El contenedor con desplazamiento también en el estado: las páginas lo usan como marco para saber cuándo se acercan.
   const [contenedor, setContenedor] = useState<HTMLDivElement | null>(null);
@@ -171,9 +164,10 @@ function VisorPdf({ src, nombre, figura }: { src: string; nombre: string; figura
     void (async () => {
       try {
         const m = await cargarPdfJs();
-        const t = m.getDocument({ url: src, isEvalSupported: false, cMapUrl: `${PDFJS}/cmaps/`, cMapPacked: true, standardFontDataUrl: `${PDFJS}/standard_fonts/` });
+        const t = m.getDocument({ url: src, isEvalSupported: false, standardFontDataUrl: `${PDFJS}/standard_fonts/` });
         carga = t;
-        abierto = await t.promise;
+        // Si no abre en 25 s (conexión mala o archivo dañado) se muestra el aviso en vez de dejar el giro para siempre.
+        abierto = await Promise.race([t.promise, new Promise<never>((_, no) => setTimeout(() => no(new Error("tiempo")), 25_000))]);
         if (!vivo) return void abierto.destroy();
         // Los huecos de todas las páginas toman la proporción de la primera; cada una se corrige al dibujarse.
         const primera = (await abierto.getPage(1)).getViewport({ scale: 1 });
