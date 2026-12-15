@@ -87,11 +87,22 @@ export function CarruselEditor({
             ["arriba", "Arriba, bajo el cintillo"],
             ["tras-en-vivo", "Tras el bloque «En vivo»"],
             ["tras-principal", "Tras la nota principal"],
-            ["antes-secciones", "Arriba de la primera sección (sobre «Ganadería»)"],
+            ["antes-secciones", "Arriba de una sección (tú eliges cuál)"],
             ["abajo", "Al final, antes del pie"],
           ]}
           onChange={(posicion) => set({ posicion })}
         />
+        {v.posicion === "antes-secciones" && (
+          <label className="flex flex-col gap-1 text-xs font-medium">
+            ¿Arriba de cuál?
+            <select value={v.antesDe} onChange={(e) => set({ antesDe: e.target.value })} className="lx-input !py-1.5 !text-xs">
+              <option value="">La primera sección (la que salga primero)</option>
+              <option value="actualidad">Actualidad (el bloque «Lo más reciente»)</option>
+              {secciones.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
+            </select>
+            <span className="font-normal text-[var(--fg-muted)]">Si esa sección no tiene franja en la portada, sale arriba de la primera.</span>
+          </label>
+        )}
       </Grupo>
 
       {!videos && (

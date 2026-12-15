@@ -40,6 +40,9 @@ export type CarruselConfig = {
   activo?: boolean;
   /** Título sobre el carrusel (vacío = sin título). */
   titulo?: string;
+  /** Con la posición «Arriba de una sección»: delante de cuál. Vacío = la primera franja; `actualidad` = el bloque «Actualidad · Lo más reciente»;
+   *  si no, la dirección de la sección (p. ej. `ganaderia`). */
+  antesDe?: string;
   /** Dónde va: bajo el cintillo, tras la nota principal o antes del pie. */
   posicion?: CarruselPosicion;
   /** De dónde salen las notas. */
@@ -103,6 +106,7 @@ export const DEFAULT_CARRUSEL: Required<CarruselConfig> = {
   activo: false,
   titulo: "Destacados",
   posicion: "arriba",
+  antesDe: "",
   fuente: "portada",
   seccion: "",
   cantidad: 8,
@@ -174,6 +178,7 @@ export function sanitizeCarrusel(input: unknown): Required<CarruselConfig> {
     propiasPosicion: uno(c.propiasPosicion, ["antes", "despues"] as const, d.propiasPosicion),
     activo: bool(c.activo, d.activo),
     titulo: typeof c.titulo === "string" ? c.titulo.replace(/\s+/g, " ").trimStart().slice(0, 60) : d.titulo,
+    antesDe: typeof c.antesDe === "string" && /^[a-z0-9-]{1,80}$/.test(c.antesDe) ? c.antesDe : "",
     posicion: uno(c.posicion, ["arriba", "tras-en-vivo", "tras-principal", "antes-secciones", "abajo"] as const, d.posicion),
     fuente,
     seccion: fuente === "seccion" && typeof c.seccion === "string" && /^[a-z0-9-]{1,80}$/.test(c.seccion) ? c.seccion : "",
