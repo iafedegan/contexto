@@ -23,7 +23,7 @@ import { cachear, TAG_CONTENIDO, TAG_MENU, TAG_SITIO, TTL_LARGO } from "@/lib/da
 /** Disposición y plantilla de la portada, configuradas en /panel/portada. */
 /** Fila `home_layout` de site_settings, cacheada 30 días entre peticiones: la leen TODAS las páginas (también las notas estáticas), así que solo la invalida el panel cuando el diseño cambió de verdad. */
 const leerLayoutHome = cachear(
-  "home-layout",
+  "home-layout-v2",
   async () => {
     const [row] = await db
       .select({ value: siteSettings.value })
