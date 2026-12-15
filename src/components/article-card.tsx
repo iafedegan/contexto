@@ -5,7 +5,8 @@ import { LiveBadge } from "@/components/live-badge";
 import { formatDate } from "@/lib/utils";
 import { estiloFijo, factorTamano, homeStyleImageBox, homeStyleTitleCss } from "@/lib/home-style";
 import { DEFAULT_LOCALE, INTL_LOCALE, categoryLabel, localePath, type Locale } from "@/lib/i18n";
-import { hrefNota } from "@/lib/ruta-nota";
+import Image from "next/image";
+import { esColumna, hrefNota } from "@/lib/ruta-nota";
 
 // Variantes visuales de la tarjeta de nota.
 export type CardVariant = "lead" | "gold" | "copper" | "pearl" | "rail" | "cine" | "destacada" | "ultimo" | "mosaico" | "leido";
@@ -233,6 +234,22 @@ function LeadCard({ a, priority, locale }: { a: ArticleListItem; priority?: bool
   );
 }
 
+/**
+ * Columna de opinión en una tarjeta de foto grande (apertura, mosaico): su portada suele ser el retrato del columnista, pequeño y recortado a la
+ * cara, y a toda la tarjeta se pixelaba y la cara la llenaba entera. Va entero en un recuadro de retrato (4:5) sobre el verde de la tarjeta, como
+ * en la página de la columna, lejos del texto (`marco`: dónde y de qué alto); la caja conserva la proporción de la tarjeta, así el titular queda
+ * donde siempre.
+ */
+function RetratoColumna({ src, alt, ratio, marco, priority }: { src: string; alt: string; ratio: string; marco: string; priority?: boolean }) {
+  return (
+    <div className={`lx-media relative w-full overflow-hidden bg-[radial-gradient(circle_at_50%_28%,#18493c_0%,#0a2a22_45%,#021614_100%)] ${ratio}`}>
+      <span className={`absolute block aspect-[4/5] overflow-hidden rounded-[var(--radius-lg)] ring-2 ring-[var(--accent)] ring-offset-[3px] ring-offset-[#0a2a22] ${marco}`}>
+        <Image src={src} alt={alt} fill priority={priority} sizes="(min-width: 640px) 200px, 170px" quality={75} className="object-cover object-top" />
+      </span>
+    </div>
+  );
+}
+
 /* ------------------------------ Portada Esmeralda: apertura «de cine» */
 /**
  * La nota principal a toda la foto, con una tarjeta de vidrio (blur) encima. En reposo solo se ve la sección y un titular pequeño, así la foto se aprecia;
@@ -245,15 +262,26 @@ function CineCard({ a, priority, locale }: { a: ArticleListItem; priority?: bool
     <article data-bs-root={a.slug} className={`lx-card lead-cine ${priority ? "" : "lx-reveal"} group relative grid h-full grid-cols-[minmax(0,1fr)] [&>*]:col-start-1 [&>*]:row-start-1`}>
       <div className="lx-shine pointer-events-none absolute inset-0 z-[3]" />
       <Link href={hrefNota(locale, a)} className="block" aria-label={a.title} tabIndex={-1} style={st.imageBox}>
-        <CardMedia
-          src={a.coverImageUrl}
-          alt={a.coverImageAlt ?? a.title}
-          seed={a.slug}
-          label={a.categoryName ?? a.title}
-          ratio="aspect-[16/10] h-full xl:aspect-auto xl:min-h-[16rem]"
-          priority={priority}
-          sizes="(min-width: 1280px) 900px, (min-width: 768px) 60vw, 100vw"
-        />
+        {esColumna(a) && a.coverImageUrl ? (
+          // En la apertura el texto va en una esquina de abajo (o de arriba): el retrato, en la esquina opuesta.
+          <RetratoColumna
+            src={a.coverImageUrl}
+            alt={a.coverImageAlt ?? a.title}
+            ratio="aspect-[16/10] h-full xl:aspect-auto xl:min-h-[16rem]"
+            marco={`h-[48%] ${st.textArriba ? "bottom-[8%]" : "top-[8%]"} ${st.textDerecha ? "left-[5%]" : "right-[5%]"}`}
+            priority={priority}
+          />
+        ) : (
+          <CardMedia
+            src={a.coverImageUrl}
+            alt={a.coverImageAlt ?? a.title}
+            seed={a.slug}
+            label={a.categoryName ?? a.title}
+            ratio="aspect-[16/10] h-full xl:aspect-auto xl:min-h-[16rem]"
+            priority={priority}
+            sizes="(min-width: 1280px) 900px, (min-width: 768px) 60vw, 100vw"
+          />
+        )}
       </Link>
       {/* Velo: oscurece solo la franja donde va el texto y deja limpia el resto de la foto. */}
       <div aria-hidden className={`lead-cine-velo pointer-events-none z-[1] ${st.textArriba ? "lead-cine-velo-arriba" : ""}`} />
@@ -375,7 +403,11 @@ function MosaicoCard({ a, locale }: { a: ArticleListItem; locale: Locale }) {
     <article data-bs-root={a.slug} className="lx-card lx-reveal group relative grid h-full grid-cols-[minmax(0,1fr)] overflow-hidden [&>*]:col-start-1 [&>*]:row-start-1">
       <div className="lx-shine pointer-events-none absolute inset-0 z-[3]" />
       <Link href={hrefNota(locale, a)} className="block" aria-label={a.title} tabIndex={-1} style={st.imageBox}>
-        <CardMedia src={a.coverImageUrl} alt={a.coverImageAlt ?? a.title} seed={a.slug} label={a.categoryName ?? a.title} ratio="aspect-[16/9] h-full" sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
+        {esColumna(a) && a.coverImageUrl ? (
+          <RetratoColumna src={a.coverImageUrl} alt={a.coverImageAlt ?? a.title} ratio="aspect-[16/9] h-full" marco="right-[5%] top-[8%] h-[48%]" />
+        ) : (
+          <CardMedia src={a.coverImageUrl} alt={a.coverImageAlt ?? a.title} seed={a.slug} label={a.categoryName ?? a.title} ratio="aspect-[16/9] h-full" sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
+        )}
       </Link>
       <div aria-hidden className="pointer-events-none z-[1] bg-gradient-to-t from-[rgba(2,22,20,0.94)] via-[rgba(2,22,20,0.42)] to-transparent" />
       <div className="relative z-[4] flex items-end justify-between gap-3 self-end p-4 text-white sm:p-5">

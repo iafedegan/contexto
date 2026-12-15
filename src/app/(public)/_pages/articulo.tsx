@@ -26,7 +26,7 @@ import { relatedContent } from "@/lib/search";
 import { articleMetadata, breadcrumbJsonLd, newsArticleJsonLd, repiteTitular } from "@/lib/seo";
 import { formatDate } from "@/lib/utils";
 import { PREFIJO_IMAGEN_IA } from "@/lib/ai-image";
-import { esDeOpinion, rutaDeNota } from "@/lib/ruta-nota";
+import { esColumna as esColumnaDeOpinion, esDeOpinion, rutaDeNota } from "@/lib/ruta-nota";
 
 /** Artículo — plantilla «Marfil & Burdeos». */
 export const revalidate = 2592000; // 30 días: las notas viejas no cambian; al publicar o editar se renuevan al instante (revalidarNotas).
@@ -114,7 +114,7 @@ export function ArticleDocument({
   preview?: boolean;
 }) {
   // Columna de opinión (foto redonda del autor en lugar de la foto grande): las secciones Opinión, Columnas o Columnistas, o la sección «columna» (o «columna», como en el sitio anterior) o una dirección original /columna/…
-  const esColumna = esDeOpinion(a.categorySlug) || !!a.legacyPath?.startsWith("/columna") || a.slug.startsWith("columna-");
+  const esColumna = esColumnaDeOpinion(a);
   const seo = { ...a, authorName: a.authorName, categoryName: a.categoryName };
   const readingMinutes = Math.max(1, Math.round(a.body.replace(/<[^>]+>/g, " ").split(/\s+/).length / 220));
 
@@ -206,8 +206,9 @@ export function ArticleDocument({
         </div>
           }
           cover={
-        // Una columna lleva el retrato del columnista, casi siempre pequeño: a todo el ancho se pixela, así que va chico y centrado.
-        <figure data-el="n-photo" className={esColumna ? "lx-media relative mx-auto mt-10 aspect-square w-48 overflow-hidden rounded-full sm:w-56" : "lx-media lx-card mt-10 aspect-[16/9] w-full"}>
+        // Una columna lleva el retrato del columnista, casi siempre pequeño y recortado a la cara: a todo el ancho se pixela y en un círculo se
+        // le cortaban la frente y la barbilla. Va chico y centrado, en un recuadro de retrato (4:5, la proporción de esas fotos) que lo muestra entero.
+        <figure data-el="n-photo" className={esColumna ? "lx-media relative mx-auto mt-10 aspect-[4/5] w-40 overflow-hidden rounded-[var(--radius-lg)] ring-1 ring-[var(--border-strong)] sm:w-48" : "lx-media lx-card mt-10 aspect-[16/9] w-full"}>
           {/* «Última hora»: la insignia va en la esquina de la imagen, no en una franja. La nota que destaca hoy la lleva; se decide en el
               navegador (`/api/ultima-hora`), así marcarla o desmarcarla no regenera ninguna nota. */}
           {!preview && <InsigniaUltimaHoraNota slug={a.slug} locale={locale} className="absolute left-3 top-3 z-[5] shadow-lg" />}
@@ -218,10 +219,10 @@ export function ArticleDocument({
               fill
               priority
               fetchPriority="high"
-              sizes="224px"
+              sizes="192px"
               quality={75}
-              // Encuadre algo hacia arriba: en el retrato de un columnista queda la cara, no el pecho.
-              className="object-cover object-[50%_28%]"
+              // Si la foto no es 4:5, se recorta desde arriba: queda la cara, no el pecho.
+              className="object-cover object-top"
             />
           ) : a.coverImageUrl ? (
             <>

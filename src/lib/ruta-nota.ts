@@ -14,6 +14,13 @@ export const SECCIONES_COLUMNA = ["columnas", "columna", "opinion", "columnistas
 export const esDeOpinion = (categorySlug: string | null | undefined): boolean => !!categorySlug && (SECCIONES_COLUMNA as readonly string[]).includes(categorySlug);
 
 /**
+ * ¿Es una columna de opinión? Por su sección (Opinión, Columnas, Columnistas), por su dirección original `/columna/…` o por su slug `columna-…`.
+ * Su portada suele ser el retrato del columnista (pequeño y recortado a la cara): va en un recuadro de retrato, nunca a toda la foto.
+ */
+export const esColumna = (a: { slug: string; legacyPath?: string | null; categorySlug?: string | null }): boolean =>
+  esDeOpinion(a.categorySlug) || !!a.legacyPath?.startsWith("/columna") || a.slug.startsWith("columna-");
+
+/**
  * Enlace a una nota para un idioma. En inglés la interfaz cambia pero la nota es la misma en español: sigue en `/en/articulo/<slug>`
  * (no hay versión inglesa de la dirección original).
  */
