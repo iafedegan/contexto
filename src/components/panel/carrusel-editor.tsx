@@ -20,6 +20,7 @@ export function CarruselEditor({
   value,
   onChange,
   secciones,
+  seccionesInicio,
   modo = "fotos",
 }: {
   value: CarruselConfig | undefined;
@@ -28,6 +29,8 @@ export function CarruselEditor({
   modo?: "fotos" | "videos";
   /** Secciones del sitio para elegir de cuál salen las notas. */
   secciones: { slug: string; name: string }[];
+  /** Las secciones que salen en el inicio: delante de cuáles puede ir el carrusel («Arriba de una sección»). */
+  seccionesInicio?: { slug: string; name: string }[];
 }) {
   const v = sanitizeCarrusel(value);
   const videos = modo === "videos";
@@ -98,7 +101,7 @@ export function CarruselEditor({
             <select value={v.antesDe} onChange={(e) => set({ antesDe: e.target.value })} className="lx-input !py-1.5 !text-xs">
               <option value="">La primera sección (la que salga primero)</option>
               <option value="actualidad">Actualidad (el bloque «Lo más reciente»)</option>
-              {secciones.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
+              {(seccionesInicio ?? secciones.filter((s) => s.slug)).map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
             </select>
             <span className="font-normal text-[var(--fg-muted)]">Si esa sección no tiene franja en la portada, sale arriba de la primera.</span>
           </label>
@@ -488,11 +491,13 @@ export function CarruselesPortada({
   carruseles,
   onChange,
   secciones,
+  seccionesInicio,
 }: {
   carrusel: CarruselConfig | undefined;
   carruseles: CarruselConfig[] | undefined;
   onChange: (p: { carrusel?: Required<CarruselConfig>; carruseles?: Required<CarruselConfig>[] }) => void;
   secciones: { slug: string; name: string }[];
+  seccionesInicio?: { slug: string; name: string }[];
 }) {
   const principal = sanitizeCarrusel(carrusel);
   const todas = sanitizeCarruseles(carruseles);
@@ -500,12 +505,12 @@ export function CarruselesPortada({
   return (
     <div className="flex flex-col gap-3">
       <Grupo titulo="Carrusel 1 · Fotos y notas" resumen={`${principal.activo ? "Encendido" : "Apagado"} · ${resumenCarrusel(principal)}`}>
-        <CarruselEditor value={principal} onChange={(c) => onChange({ carrusel: c })} secciones={secciones} />
+        <CarruselEditor value={principal} onChange={(c) => onChange({ carrusel: c })} secciones={secciones} seccionesInicio={seccionesInicio} />
       </Grupo>
       <Grupo titulo="Carrusel 2 · Videos de TV" resumen={`${videos.activo ? "Encendido" : "Apagado"} · ${videos.diapositivas.length} de ${CARRUSEL_MAX_DIAPOSITIVAS} videos`}>
-        <CarruselEditor modo="videos" value={videos} onChange={(c) => onChange({ carruseles: [c, ...todas.slice(1)] })} secciones={secciones} />
+        <CarruselEditor modo="videos" value={videos} onChange={(c) => onChange({ carruseles: [c, ...todas.slice(1)] })} secciones={secciones} seccionesInicio={seccionesInicio} />
       </Grupo>
-      <CarruselesExtra value={carruseles} onChange={(carruseles) => onChange({ carruseles })} secciones={secciones} />
+      <CarruselesExtra value={carruseles} onChange={(carruseles) => onChange({ carruseles })} secciones={secciones} seccionesInicio={seccionesInicio} />
     </div>
   );
 }
@@ -514,10 +519,12 @@ export function CarruselesExtra({
   value,
   onChange,
   secciones,
+  seccionesInicio,
 }: {
   value: CarruselConfig[] | undefined;
   onChange: (next: Required<CarruselConfig>[]) => void;
   secciones: { slug: string; name: string }[];
+  seccionesInicio?: { slug: string; name: string }[];
 }) {
   // La 1.ª de la lista es el carrusel de videos (se edita en su propio bloque); aquí van las demás, numeradas desde el 3.
   const todas = sanitizeCarruseles(value);
@@ -551,7 +558,7 @@ export function CarruselesExtra({
             </div>
             {abierto === i && (
               <div className="border-t border-[var(--border)] p-2">
-                <CarruselEditor value={c} onChange={(n) => cambiar(i, n)} secciones={secciones} />
+                <CarruselEditor value={c} onChange={(n) => cambiar(i, n)} secciones={secciones} seccionesInicio={seccionesInicio} />
               </div>
             )}
           </li>

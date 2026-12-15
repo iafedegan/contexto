@@ -66,6 +66,7 @@ export function HomeBuilder({
   initialPopup,
   adsZones,
   sections,
+  bandasInicio = [],
   canManagePauta,
   resume: resumeProp,
 }: {
@@ -77,6 +78,8 @@ export function HomeBuilder({
   adsZones: AdsZoneRow[];
   /** Secciones del menú, para editarlas cuando el lienzo muestra una. */
   sections: SectionNode[];
+  /** Las franjas por sección que salen hoy en el inicio (delante de ellas se puede poner un carrusel). */
+  bandasInicio?: { slug: string; name: string }[];
   canManagePauta: boolean;
   /** Borrador sin publicar de una sesión anterior (si lo hay y difiere de lo publicado). */
   resume: { draft: PortadaDraft; at: string; count: number } | null;
@@ -1073,7 +1076,7 @@ export function HomeBuilder({
               abierto={!!openBlocks.carrusel}
               onToggle={toggle("carrusel")}
             >
-              <CarruselesPortada carrusel={layout.carrusel} carruseles={layout.carruseles} onChange={(p) => patchLayout(p)} secciones={sections.map((n) => ({ slug: n.slug, name: n.name }))} />
+              <CarruselesPortada carrusel={layout.carrusel} carruseles={layout.carruseles} onChange={(p) => patchLayout(p)} secciones={sections.map((n) => ({ slug: n.slug, name: n.name }))} seccionesInicio={bandasInicio} />
             </Bloque>
 
             <Bloque

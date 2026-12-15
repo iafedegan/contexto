@@ -232,7 +232,7 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
   const antesDeSeccion: Record<string, React.ReactNode> = {};
   for (const [n, d] of conDestino) {
     const k = delanteDe(d);
-    if (k && k !== "actualidad") antesDeSeccion[k] = <div className="shell mb-10 mt-10 flex flex-col gap-8">{n}</div>;
+    if (k && k !== "actualidad") antesDeSeccion[k] = <div className="shell mb-10 mt-10 flex flex-col gap-8"><div className="cg-panoramico">{n}</div></div>;
   }
   const antesSecciones = conDestino.filter(([, d]) => delanteDe(d) === "").map(([n]) => n);
   const sinSlot = body === "compacto" || body === "vanguardia";
@@ -308,7 +308,7 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
           ) : body === "gremial" ? (
             <GremialTemplate {...props} trasPrincipal={trasPrincipal} />
           ) : (
-            <EsmeraldaTemplate {...props} antesDeActualidad={antesDeActualidad.length ? <>{antesDeActualidad.map((n, i) => <div key={`aa${i}`}>{n}</div>)}</> : undefined} pautaMovil={pautaMovil} trasPrincipal={trasPrincipal} conColumna={hayColumna} hueco={hueco.length ? hueco : undefined} masLeidas={masLeidas} bajoReciente={extrasRecientes.length > 0 ? <NotasDelHueco notas={extrasRecientes} locale={locale} /> : undefined} lateral={<SiteSidebar locale={locale} columnaEnMovil={false} sinColumna={columnaArriba} />} />
+            <EsmeraldaTemplate {...props} antesDeActualidad={antesDeActualidad.length ? <>{antesDeActualidad.map((n, i) => <div key={`aa${i}`} className="cg-panoramico">{n}</div>)}</> : undefined} pautaMovil={pautaMovil} trasPrincipal={trasPrincipal} conColumna={hayColumna} hueco={hueco.length ? hueco : undefined} masLeidas={masLeidas} bajoReciente={extrasRecientes.length > 0 ? <NotasDelHueco notas={extrasRecientes} locale={locale} /> : undefined} lateral={<SiteSidebar locale={locale} columnaEnMovil={false} sinColumna={columnaArriba} />} />
           )}
           {!carrusel && sinSlot && <div className="mt-8">{columnaMovil}</div>}
 
@@ -325,7 +325,7 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
       </CardSlugsProvider>
 
       {/* La pauta horizontal (Ad Manager `home_b6`): va en una franja de borde a borde justo debajo de «Lo más reciente», antes de las franjas de secciones (el hueco bajo «Lo más reciente» lo llenan dos notas, ver `NotasDelHueco`). */}
-      <SeccionesPorBandas bandas={bandas} locale={locale} primeraEnTema={esEsmeralda} entreMovil={pautaMovil} antesDe={antesDeSeccion} antes={antesSecciones.length ? <div className="shell mb-10 mt-10 flex flex-col gap-8">{antesSecciones.map((n, i) => <div key={`as${i}`}>{n}</div>)}</div> : undefined} entre={<div className="lx-fullbleed border-y border-[var(--border)] bg-[var(--bg-2)] py-1.5 [&:not(:has(iframe,img))]:border-0 [&:not(:has(iframe,img))]:bg-transparent [&:not(:has(iframe,img))]:py-0"><div className="shell"><AdsBanner zone="home_bottom" completo /></div></div>} />
+      <SeccionesPorBandas bandas={bandas} locale={locale} primeraEnTema={esEsmeralda} entreMovil={pautaMovil} antesDe={antesDeSeccion} antes={antesSecciones.length ? <div className="shell mb-10 mt-10 flex flex-col gap-8">{antesSecciones.map((n, i) => <div key={`as${i}`} className="cg-panoramico">{n}</div>)}</div> : undefined} entre={<div className="lx-fullbleed border-y border-[var(--border)] bg-[var(--bg-2)] py-1.5 [&:not(:has(iframe,img))]:border-0 [&:not(:has(iframe,img))]:bg-transparent [&:not(:has(iframe,img))]:py-0"><div className="shell"><AdsBanner zone="home_bottom" completo /></div></div>} />
 
       {car.posicion === "abajo" && carruselConColumna && <div className="mt-12">{carruselConColumna}</div>}
       {bloqueInicio("abajo", "mt-12")}

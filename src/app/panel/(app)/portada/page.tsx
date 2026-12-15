@@ -2,7 +2,7 @@ import { and, desc, eq, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { articles, authors, categories, siteSettings } from "@/db/schema";
 import { auth, requirePermiso } from "@/lib/auth";
-import { getHomeLayoutConfig } from "@/lib/content";
+import { getBandasDeSecciones, getHomeLayoutConfig } from "@/lib/content";
 import { getAdsZoneRows } from "@/lib/ads";
 import { HomeBuilder } from "@/components/panel/home-builder";
 import { getSitePopup } from "@/lib/popup";
@@ -61,6 +61,8 @@ export default async function PortadaPage({
   ]);
 
   const sections = await seccionesConConteo();
+  // Las franjas que de verdad salen en el inicio (las mismas que pinta la portada): son las únicas delante de las que puede ir un carrusel.
+  const bandasInicio = (await getBandasDeSecciones(6, 4, 2).catch(() => [])).map((b) => ({ slug: b.slug, name: b.nombre }));
 
   // ¿Hay un borrador de una sesión anterior que difiera de lo publicado? Se ofrece retomarlo.
   let resume: { draft: NonNullable<ReturnType<typeof sanitizeDraft>>; at: string; count: number } | null = null;
@@ -104,6 +106,7 @@ export default async function PortadaPage({
         initialPopup={popup}
         adsZones={adsZones}
         sections={sections}
+        bandasInicio={bandasInicio}
         canManagePauta={session?.user.role === "administrador"}
         resume={resume}
       />
