@@ -125,14 +125,22 @@ export async function revalidarNotas(articleIds: string[]) {
   revalidatePath("/");
   revalidatePath("/sitemap.xml");
   revalidatePath("/feed.xml");
+  for (const ruta of rutasDeNotas(filas)) revalidatePath(ruta);
+}
+
+/**
+ * Páginas que hay que refrescar al cambiar estas notas: `/articulo/<slug>`, la dirección con la que se publica (`rutaDeNota`: `/columna/<slug>`
+ * en opinión, la del sitio anterior en una nota migrada), su sección y su autor. Sin la de `rutaDeNota`, una columna seguía vieja en `/columna/…`.
+ */
+export function rutasDeNotas(filas: { slug: string; legacyPath: string | null; categorySlug: string | null; authorSlug: string | null }[]): Set<string> {
   const rutas = new Set<string>();
   for (const a of filas) {
     rutas.add(`/articulo/${a.slug}`);
-    if (a.legacyPath) rutas.add(a.legacyPath);
+    rutas.add(rutaDeNota({ slug: a.slug, legacyPath: a.legacyPath, categorySlug: a.categorySlug }));
     if (a.categorySlug) rutas.add(`/categoria/${a.categorySlug}`);
     if (a.authorSlug) rutas.add(`/autor/${a.authorSlug}`);
   }
-  for (const ruta of rutas) revalidatePath(ruta);
+  return rutas;
 }
 
 /**

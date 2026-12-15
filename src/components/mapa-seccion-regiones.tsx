@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import { DEPARTAMENTOS, MAPA_ALTO, MAPA_ANCHO } from "@/lib/colombia-mapa";
 import { DEPARTAMENTOS_FILTRO, REGIONES_COLOMBIA, departamentoPorSlug, regionPorSlug } from "@/lib/regiones-colombia";
 import { localePath, type Locale } from "@/lib/i18n";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import { BarChart3 } from "lucide-react";
 import { MED_EVENT, decidirMedicion, decisionMedicion } from "@/lib/medicion-cliente";
 import { enSuperApp } from "@/lib/superapp-cliente";

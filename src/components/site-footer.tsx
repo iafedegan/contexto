@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import { cn } from "@/lib/utils";
 import type { FooterId } from "@/lib/template-parts";
 import type { NavItem } from "@/components/site-header";

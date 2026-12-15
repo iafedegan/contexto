@@ -90,3 +90,16 @@ test("el parámetro viejo qt-noticias_destacadas redirige (301) a la misma direc
   const otra = await pedir("/categoria/ganaderia?pagina=2&qt-noticias_destacadas=1", "203.0.113.30");
   assert.equal(new URL(otra.headers.get("location") ?? "").search, "?pagina=2");
 });
+
+test("la redirección de una sección antigua no arrastra ?page= y conserva los demás parámetros", async () => {
+  const r = await pedir("/ganaderia?page=3&utm_source=boletin&utm_medium=correo", "203.0.113.31");
+  assert.equal(r.status, 301);
+  const destino = new URL(r.headers.get("location") ?? "");
+  assert.equal(destino.pathname, "/categoria/ganaderia");
+  assert.equal(destino.searchParams.has("page"), false);
+  assert.equal(destino.searchParams.get("utm_source"), "boletin");
+  assert.equal(destino.searchParams.get("utm_medium"), "correo");
+  const soloPagina = await pedir("/Inicio?page=2", "203.0.113.31");
+  assert.equal(soloPagina.status, 301);
+  assert.equal(new URL(soloPagina.headers.get("location") ?? "").pathname + new URL(soloPagina.headers.get("location") ?? "").search, "/");
+});

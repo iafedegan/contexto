@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { localePath, t, type Locale } from "@/lib/i18n";

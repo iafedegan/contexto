@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import type { NavbarId } from "@/lib/template-parts";
 import { ReadingProgress } from "@/components/reading-progress";
 import { LogoMark } from "@/components/logo-mark";

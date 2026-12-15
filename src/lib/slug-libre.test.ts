@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { esSufijoDeFecha, slugLibre, SUFIJO_ANTIGUO } from "./slug-libre";
+import { esDireccionDelTitulo, esSufijoDeFecha, slugLibre, SUFIJO_ANTIGUO } from "./slug-libre";
 
 const tomadas = (...s: string[]) => async (x: string) => s.includes(x);
 
@@ -39,4 +39,28 @@ test("la dirección automática se distingue de la ajustada a mano", () => {
   assert.equal(delTitulo("congreso-ganadero", "Congreso ganadero"), true);
   assert.equal(delTitulo("congreso-ganadero-2", "Congreso ganadero"), true);
   assert.equal(delTitulo("fedegan-recibe-respaldo", "Congreso ganadero"), false);
+});
+
+import { slugify } from "@/lib/utils";
+
+test("la dirección sale sin guiones al inicio, al final ni repetidos", async () => {
+  assert.equal(await slugLibre("mi-titulo-", tomadas()), "mi-titulo");
+  assert.equal(await slugLibre("mi-titulo-", tomadas("mi-titulo")), "mi-titulo-2");
+  assert.equal(await slugLibre("a--b", tomadas()), "a-b");
+  assert.equal(await slugLibre("a--b", tomadas("a-b")), "a-b-2");
+  assert.equal(await slugLibre("-a-", tomadas()), "a");
+});
+
+test("un título de más de 96 letras cortado justo en un guion no deja la dirección terminada en guion", async () => {
+  // 9 × «ganaderia-» son 90 letras; «carne» llega a la 95 y la 96 es el guion siguiente: ahí corta `slugify`.
+  const titulo = `${"Ganadería ".repeat(9)}carne de exportación`;
+  const base = slugify(titulo);
+  assert.ok(titulo.length > 96 && base.length === 96 && base.endsWith("carne-"), base);
+  const libre = await slugLibre(base, tomadas());
+  assert.equal(libre, base.slice(0, 95));
+  const conNumero = await slugLibre(base, tomadas(libre));
+  assert.ok(conNumero.length <= 96 && conNumero.endsWith("-2") && !conNumero.includes("--") && !conNumero.startsWith("-"), conNumero);
+  // La dirección limpia se sigue reconociendo como la del título (no como ajustada a mano).
+  assert.ok(esDireccionDelTitulo(libre, titulo));
+  assert.ok(esDireccionDelTitulo(conNumero, titulo));
 });

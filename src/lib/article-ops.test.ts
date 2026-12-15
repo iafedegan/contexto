@@ -220,3 +220,25 @@ test("opinión: la columna no se firma sola con quien la crea y no se publica si
   assert.equal((await firma()).a, columnista.id, "la firma elegida se conserva");
   assert.ok(!(await ops.requisitosDePublicacion(id)).motivos.includes("Elige quién firma la columna"));
 });
+
+test("revalidarNotas refresca la dirección con la que se publica cada nota: /columna/ en opinión, la del sitio anterior en una migrada", () => {
+  const rutas = ops.rutasDeNotas([
+    { slug: "la-columna-del-lunes", legacyPath: null, categorySlug: "opinion", authorSlug: "jose-felix-lafaurie" },
+    { slug: "subasta-en-monteria", legacyPath: "/regiones/subasta-en-monteria", categorySlug: "regiones", authorSlug: null },
+    { slug: "precio-del-novillo", legacyPath: null, categorySlug: "nacional", authorSlug: "redaccion" },
+  ]);
+  // Columna: /columna/<slug>, además de /articulo/<slug>, su sección y su columnista.
+  assert.ok(rutas.has("/columna/la-columna-del-lunes"));
+  assert.ok(rutas.has("/articulo/la-columna-del-lunes"));
+  assert.ok(rutas.has("/categoria/opinion"));
+  assert.ok(rutas.has("/autor/jose-felix-lafaurie"));
+  // Migrada: su dirección del sitio anterior.
+  assert.ok(rutas.has("/regiones/subasta-en-monteria"));
+  assert.ok(rutas.has("/articulo/subasta-en-monteria"));
+  assert.ok(!rutas.has("/columna/subasta-en-monteria"));
+  // Normal: /articulo/<slug>, nunca /columna/.
+  assert.ok(rutas.has("/articulo/precio-del-novillo"));
+  assert.ok(!rutas.has("/columna/precio-del-novillo"));
+  assert.ok(rutas.has("/categoria/nacional"));
+  assert.ok(rutas.has("/autor/redaccion"));
+});

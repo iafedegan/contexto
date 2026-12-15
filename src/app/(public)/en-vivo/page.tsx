@@ -1,5 +1,5 @@
 /** Página de la transmisión en vivo (se enciende en /panel/en-vivo); con la transmisión apagada vuelve a la portada. */
-import Link from "next/link";
+import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ExternalLink } from "lucide-react";

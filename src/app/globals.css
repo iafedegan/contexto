@@ -2883,8 +2883,6 @@ nav.cg-navfed div[role="menu"][class*="overflow-y-auto"] {
 .cg-hueco { --alto-car: 22rem; }
 @media (min-width: 1280px) { .cg-hueco { --alto-car: 24rem; } }
 .cg-hueco .cg-car { max-width: none; margin: 0; }
-/* Carrusel «arriba de una sección»: en pantallas anchas, una franja panorámica (la mitad de alto que el 3:2 del hueco); en el celular conserva su proporción. */
-@media (min-width: 768px) { .cg-panoramico .cg-car { --car-ratio: 14 / 5 !important; } }
 .cg-hueco .cg-car-img { height: var(--alto-car); aspect-ratio: auto; }
 .cg-hueco .cg-car-img img { aspect-ratio: auto !important; }
 .cg-hueco [aria-roledescription="diapositiva"] > :is(a, div, span) > :first-child { height: var(--alto-car); aspect-ratio: auto !important; }

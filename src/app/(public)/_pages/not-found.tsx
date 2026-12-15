@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import { t } from "@/lib/i18n";
 import { LogoContexto } from "@/components/logo-contexto";
 

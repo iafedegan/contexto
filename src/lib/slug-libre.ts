@@ -7,19 +7,27 @@ import { slugify } from "@/lib/utils";
  */
 export const SUFIJO_ANTIGUO = /-[l-n][0-9a-z]{7}$/;
 
+/**
+ * Sin guiones al inicio, al final ni repetidos. `slugify` corta a 96 caracteres y el corte puede caer justo en un guion: un título largo
+ * dejaba la dirección en «…-mi-titulo-», y al ponerle número, en «…--2».
+ */
+const sinGuionesSobrantes = (s: string) => s.replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "");
+
 export async function slugLibre(base: string, existe: (slug: string) => Promise<boolean>): Promise<string> {
+  base = sinGuionesSobrantes(base);
   if (!(await existe(base))) return base;
   for (let n = 2; n <= 99; n++) {
     // El título largo se recorta para que el número quepa en el tope de 96 caracteres de la dirección.
-    const candidato = `${base.slice(0, 96 - String(n).length - 1).replace(/-$/, "")}-${n}`;
+    const candidato = sinGuionesSobrantes(`${base.slice(0, 96 - String(n).length - 1)}-${n}`);
     if (!(await existe(candidato))) return candidato;
   }
-  return `${base.slice(0, 80)}-${Date.now().toString(36).slice(-4)}`;
+  return sinGuionesSobrantes(`${base.slice(0, 80)}-${Date.now().toString(36).slice(-4)}`);
 }
 
 /** ¿La dirección es la que salió sola de ese título (tal cual o con número, `titulo-2`)? Si no, alguien la ajustó a mano. */
 export function esDireccionDelTitulo(slug: string, titulo: string): boolean {
-  const base = slugify(titulo);
+  // Igual que `slugLibre`, sin guiones sobrantes: si no, la dirección de un título largo cortado en un guion parecería ajustada a mano.
+  const base = sinGuionesSobrantes(slugify(titulo));
   if (!base) return /^nota-\d+$/.test(slug);
   if (slug === base) return true;
   const m = slug.match(/^(.*)-(\d{1,2})$/);

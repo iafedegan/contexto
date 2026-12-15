@@ -5,7 +5,7 @@ import { EmbedAltura } from "@/components/embed-altura";
 import { enlacesPatrocinados, ETIQUETA_PUBLIRREPORTAJE } from "@/lib/publirreportaje";
 import { ArticleBody } from "@/components/article-body";
 import { permanentRedirect } from "next/navigation";
-import Link from "next/link";
+import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import { resolverRutaAntigua } from "./ruta-antigua";
 import Image from "next/image";
 import type { Metadata } from "next";

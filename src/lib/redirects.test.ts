@@ -33,3 +33,32 @@ test("la antigua /en lleva a la dirección en español, sin tocar /en-vivo", () 
   assert.equal(sinIngles("/en//otro.com"), "/otro.com");
   for (const r of ["/en-vivo", "/entrevistas", "/enigma", "/articulo/en"]) assert.equal(sinIngles(r), null);
 });
+
+test("las secciones padre y los otros nombres del sitio anterior llevan a su categoría", () => {
+  const casos: [string, string][] = [
+    ["/ganaderia", "/categoria/ganaderia"],
+    ["/opinion", "/categoria/opinion"],
+    ["/eventos", "/categoria/agenda"],
+    ["/audios", "/categoria/audio"],
+    ["/videos", "/categoria/video"],
+    ["/cronicas", "/categoria/cronica"],
+    ["/reportajes", "/categoria/reportaje"],
+    ["/region", "/categoria/regiones"],
+    ["/cocina", "/categoria/gastronomia"],
+    ["/Inicio", "/"],
+    ["/inicio/", "/"],
+  ];
+  for (const [desde, hasta] of casos) assert.equal(resolveLegacyTaxonomy(desde), hasta, desde);
+  // «/region» no se traga a «/regiones» ni «/opinion» a otra ruta que empiece igual.
+  assert.equal(resolveLegacyTaxonomy("/regiones"), "/categoria/regiones");
+  assert.equal(resolveLegacyTaxonomy("/opiniones"), null);
+});
+
+test("la antigua /Inicio redirige a la portada, pero la página «inicio» del panel se puede seguir guardando", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { SLUG_INICIO_SITIO } = await import("@/lib/paginas-bloques");
+  assert.equal(resolveLegacyTaxonomy(`/${SLUG_INICIO_SITIO}`), "/");
+  // `slugLibre` de las páginas rechaza los nombres de secciones antiguas: debe exceptuar la portada propia o el panel no la deja guardar.
+  const acciones = readFileSync("src/app/panel/(app)/paginas/actions.ts", "utf8");
+  assert.match(acciones, /slug !== SLUG_INICIO_SITIO && resolveLegacyTaxonomy\(/);
+});

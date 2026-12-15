@@ -13,7 +13,7 @@ import { JsonLd } from "@/components/json-ld";
 import { siteUrl } from "@/lib/utils";
 import { documento, type Bloque } from "@/content/institucional";
 import { localePath, type Locale } from "@/lib/i18n";
-import Link from "next/link";
+import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import { PreferenciasMedicion } from "@/components/preferencias-medicion";
 
 // Crea la función de metadatos de una página institucional según su documento e idioma.

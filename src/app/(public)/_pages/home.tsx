@@ -16,7 +16,7 @@ import { ColumnaLafaurieSuelta, SiteSidebar } from "@/components/site-sidebar";
 import { SiteShell } from "@/components/site-shell";
 import { getArticlesByCategory, getBandasDeSecciones, getHomeLayoutConfig, getHomepageArticles, getMostReadArticles, getRecentArticles, getUltimaColumnaLafaurie, PORTADA_NOTAS } from "@/lib/content";
 import { CarruselPortada, type NotaCarrusel } from "@/components/home/carrusel-portada";
-import { sanitizeCarrusel, sanitizeCarruseles } from "@/lib/carrusel";
+import { agruparPorLugar, sanitizeCarrusel, sanitizeCarruseles } from "@/lib/carrusel";
 import { hrefNota } from "@/lib/ruta-nota";
 import { formatDate } from "@/lib/utils";
 import { DEFAULT_HOME_LAYOUT, splitHomeSlots } from "@/lib/home-layout";
@@ -228,13 +228,23 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
   // «Actualidad» solo existe en Esmeralda; una sección sin franja (o ninguna elegida) cae delante de la primera.
   const hayFranja = (slug: string) => bandas.some((b) => b.slug === slug);
   const delanteDe = (destino: string) => (destino === "actualidad" && esEsmeralda ? "actualidad" : hayFranja(destino) ? destino : "");
-  const antesDeActualidad = conDestino.filter(([, d]) => delanteDe(d) === "actualidad").map(([n]) => n);
+  // Los que eligieron el mismo lugar salen todos, juntos. En Esmeralda van como en el hueco (misma altura y de a dos desde sm); en las demás
+  // plantillas, uno debajo del otro.
+  const grupoDeCarruseles = (nodos: React.ReactNode[]) =>
+    esEsmeralda ? (
+      <div className={`cg-hueco grid min-w-0 grid-cols-1 content-start items-start gap-4 sm:gap-5 ${nodos.length > 1 ? "sm:grid-cols-2" : ""}`}>
+        {nodos.map((n, i) => <div key={i} className="min-w-0">{n}</div>)}
+      </div>
+    ) : (
+      <>{nodos.map((n, i) => <div key={i}>{n}</div>)}</>
+    );
+  const grupos = agruparPorLugar(conDestino.map(([n, d]) => [n, delanteDe(d)] as const));
+  const antesDeActualidad = grupos.find((g) => g.lugar === "actualidad");
   const antesDeSeccion: Record<string, React.ReactNode> = {};
-  for (const [n, d] of conDestino) {
-    const k = delanteDe(d);
-    if (k && k !== "actualidad") antesDeSeccion[k] = <div className="shell mb-10 mt-10 flex flex-col gap-8"><div className="cg-panoramico">{n}</div></div>;
+  for (const g of grupos) {
+    if (g.lugar && g.lugar !== "actualidad") antesDeSeccion[g.lugar] = <div className="shell mb-10 mt-10 flex flex-col gap-8">{grupoDeCarruseles(g.nodos)}</div>;
   }
-  const antesSecciones = conDestino.filter(([, d]) => delanteDe(d) === "").map(([n]) => n);
+  const antesSecciones = grupos.find((g) => g.lugar === "");
   const sinSlot = body === "compacto" || body === "vanguardia";
   const trasPrincipal = carrusel || sinSlot ? undefined : columnaMovil;
 
@@ -308,7 +318,7 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
           ) : body === "gremial" ? (
             <GremialTemplate {...props} trasPrincipal={trasPrincipal} />
           ) : (
-            <EsmeraldaTemplate {...props} antesDeActualidad={antesDeActualidad.length ? <>{antesDeActualidad.map((n, i) => <div key={`aa${i}`} className="cg-panoramico">{n}</div>)}</> : undefined} pautaMovil={pautaMovil} trasPrincipal={trasPrincipal} conColumna={hayColumna} hueco={hueco.length ? hueco : undefined} masLeidas={masLeidas} bajoReciente={extrasRecientes.length > 0 ? <NotasDelHueco notas={extrasRecientes} locale={locale} /> : undefined} lateral={<SiteSidebar locale={locale} columnaEnMovil={false} sinColumna={columnaArriba} />} />
+            <EsmeraldaTemplate {...props} antesDeActualidad={antesDeActualidad ? grupoDeCarruseles(antesDeActualidad.nodos) : undefined} pautaMovil={pautaMovil} trasPrincipal={trasPrincipal} conColumna={hayColumna} hueco={hueco.length ? hueco : undefined} masLeidas={masLeidas} bajoReciente={extrasRecientes.length > 0 ? <NotasDelHueco notas={extrasRecientes} locale={locale} /> : undefined} lateral={<SiteSidebar locale={locale} columnaEnMovil={false} sinColumna={columnaArriba} />} />
           )}
           {!carrusel && sinSlot && <div className="mt-8">{columnaMovil}</div>}
 
@@ -325,7 +335,7 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
       </CardSlugsProvider>
 
       {/* La pauta horizontal (Ad Manager `home_b6`): va en una franja de borde a borde justo debajo de «Lo más reciente», antes de las franjas de secciones (el hueco bajo «Lo más reciente» lo llenan dos notas, ver `NotasDelHueco`). */}
-      <SeccionesPorBandas bandas={bandas} locale={locale} primeraEnTema={esEsmeralda} entreMovil={pautaMovil} antesDe={antesDeSeccion} antes={antesSecciones.length ? <div className="shell mb-10 mt-10 flex flex-col gap-8">{antesSecciones.map((n, i) => <div key={`as${i}`} className="cg-panoramico">{n}</div>)}</div> : undefined} entre={<div className="lx-fullbleed border-y border-[var(--border)] bg-[var(--bg-2)] py-1.5 [&:not(:has(iframe,img))]:border-0 [&:not(:has(iframe,img))]:bg-transparent [&:not(:has(iframe,img))]:py-0"><div className="shell"><AdsBanner zone="home_bottom" completo /></div></div>} />
+      <SeccionesPorBandas bandas={bandas} locale={locale} primeraEnTema={esEsmeralda} entreMovil={pautaMovil} antesDe={antesDeSeccion} antes={antesSecciones ? <div className="shell mb-10 mt-10 flex flex-col gap-8">{grupoDeCarruseles(antesSecciones.nodos)}</div> : undefined} entre={<div className="lx-fullbleed border-y border-[var(--border)] bg-[var(--bg-2)] py-1.5 [&:not(:has(iframe,img))]:border-0 [&:not(:has(iframe,img))]:bg-transparent [&:not(:has(iframe,img))]:py-0"><div className="shell"><AdsBanner zone="home_bottom" completo /></div></div>} />
 
       {car.posicion === "abajo" && carruselConColumna && <div className="mt-12">{carruselConColumna}</div>}
       {bloqueInicio("abajo", "mt-12")}

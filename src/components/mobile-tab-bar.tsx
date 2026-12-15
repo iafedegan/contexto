@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import { usePathname } from "next/navigation";
 import { Home, LayoutGrid, Mail, Search } from "lucide-react";
 import { ToroBot } from "@/components/toro-bot";

@@ -2,6 +2,7 @@ import "server-only";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { after } from "next/server";
 import { dangerouslyDeleteByTag } from "@vercel/functions";
+import { conReintento } from "@/db/reintento";
 
 /**
  * Caché de datos ENTRE peticiones para las lecturas del portal público.
@@ -47,7 +48,8 @@ export function cachear<A extends unknown[], R>(
   fn: (...args: A) => Promise<R>,
   opciones: { tags: string[]; segundos?: number },
 ): (...args: A) => Promise<R> {
-  const interna = unstable_cache(async (...args: A) => JSON.stringify((await fn(...args)) ?? null), ["cg", clave], {
+  // El reintento va DENTRO de la caché: un corte pasajero de la conexión se repite antes de que `unstable_cache` dé la lectura por fallida.
+  const interna = unstable_cache(async (...args: A) => JSON.stringify((await conReintento(() => fn(...args))) ?? null), ["cg", clave], {
     tags: opciones.tags,
     revalidate: opciones.segundos ?? 60,
   });

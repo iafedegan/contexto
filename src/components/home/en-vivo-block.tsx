@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import { EnVivoInline } from "@/components/home/en-vivo-inline";
 import { EnlaceNota as Enlace } from "@/components/ui/enlace-nota";
 import { CardMedia } from "@/components/cover-art";

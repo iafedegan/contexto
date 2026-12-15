@@ -82,6 +82,17 @@ export const LEGACY_TAXONOMY: Record<string, string> = {
   "/entrevistas": "/categoria/entrevistas",
   "/informes": "/categoria/informes",
   "/gobierno-petro": "/categoria/gobierno-petro",
+  // Secciones padre, plurales y otros nombres del sitio anterior que se siguen pidiendo.
+  "/ganaderia": "/categoria/ganaderia",
+  "/opinion": "/categoria/opinion",
+  "/eventos": "/categoria/agenda",
+  "/audios": "/categoria/audio",
+  "/videos": "/categoria/video",
+  "/cronicas": "/categoria/cronica",
+  "/reportajes": "/categoria/reportaje",
+  "/region": "/categoria/regiones",
+  "/cocina": "/categoria/gastronomia",
+  "/Inicio": "/",
   // Legado previo al MVP (rutas ya retiradas del sitio en vivo, se conservan
   // por si quedan enlaces externos o de buscadores indexados).
   "/economia": "/categoria/nacional",

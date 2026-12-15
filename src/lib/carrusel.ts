@@ -226,3 +226,17 @@ export function resumenCarrusel(c: CarruselConfig | undefined): string {
 export function sanitizeCarruseles(input: unknown): Required<CarruselConfig>[] {
   return Array.isArray(input) ? input.slice(0, CARRUSEL_MAX_EXTRA).map((c) => sanitizeCarrusel(c)) : [];
 }
+
+/**
+ * Agrupa por lugar lo que se pone en la portada (los carruseles «arriba de una sección»): cada lugar con TODOS los suyos, en el orden en que
+ * llegaron. Antes se guardaba uno por lugar y, si dos elegían el mismo, el segundo tapaba al primero.
+ */
+export function agruparPorLugar<T>(entradas: readonly (readonly [T, string])[]): { lugar: string; nodos: T[] }[] {
+  const grupos = new Map<string, T[]>();
+  for (const [nodo, lugar] of entradas) {
+    const grupo = grupos.get(lugar);
+    if (grupo) grupo.push(nodo);
+    else grupos.set(lugar, [nodo]);
+  }
+  return [...grupos].map(([lugar, nodos]) => ({ lugar, nodos }));
+}

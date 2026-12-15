@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import type { Metadata } from "next";
 import { Rss } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";

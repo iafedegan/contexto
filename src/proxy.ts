@@ -177,7 +177,13 @@ export async function proxy(req: NextRequest) {
   // `/seccion/titulo-de-una-nota` (dos tramos) no se manda a la categoría aquí: la nota migrada se sirve en esa misma dirección y, si
   // no existe, la ruta `[seccion]/[slug]` resuelve (y entonces sí va a la categoría). Cualquier título cuenta, también el de mayúsculas o signos.
   if (legacyTarget && clean.split("/").filter(Boolean).length !== 2) {
-    return conCabeceras(NextResponse.redirect(new URL(legacyTarget + search, req.url), 301));
+    // `?page=` era la paginación del sitio anterior: en la categoría nueva no es la misma página (y la nueva pagina con otro parámetro), así que
+    // no se arrastra; los demás parámetros sí.
+    const destino = new URL(legacyTarget, req.url);
+    req.nextUrl.searchParams.forEach((valor, nombre) => {
+      if (nombre !== "page") destino.searchParams.append(nombre, valor);
+    });
+    return conCabeceras(NextResponse.redirect(destino, 301));
   }
 
   // --- 2. Puerta del panel editorial ------------------------------------
