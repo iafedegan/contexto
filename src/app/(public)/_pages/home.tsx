@@ -143,9 +143,12 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
       autor: null,
       fecha: null,
     }));
-    const enHueco = !["revista", "compacto", "vanguardia", "clasico", "gremial"].includes(body);
+    // Un carrusel puesto «arriba de la primera sección» va a todo el ancho con sus propias opciones (tarjetas visibles, proporción, estilo): no
+    // usa el formato compacto del hueco de Esmeralda (una sola diapositiva grande), que a todo el ancho salía altísimo.
+    const enHueco = !["revista", "compacto", "vanguardia", "clasico", "gremial"].includes(body) && car.posicion !== "antes-secciones";
+    const soloPropias = enHueco || car.posicion === "antes-secciones";
     // En el hueco de Esmeralda, un carrusel con fotos propias muestra solo esas fotos: las notas del sitio ya están en la portada.
-    const sinNotas = car.fuente === "propias" || (enHueco && propias.length > 0);
+    const sinNotas = car.fuente === "propias" || (soloPropias && propias.length > 0);
     const delSitio: NotaCarrusel[] = (sinNotas ? [] : fuente)
       .filter((a) => !car.soloConFoto || a.coverImageUrl)
       .slice(0, car.cantidad)
