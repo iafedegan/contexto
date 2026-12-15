@@ -192,11 +192,13 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
   const nodoVideos = nodosCarrusel[1];
   const slotFotos = car.activo ? (conFotosPropias ? carruselPropio : delInicio[0]) : null;
   const slotVideos = videosCar ? (videosCar.activo ? (videosCar.diapositivas.length ? nodoVideos : delInicio[1]) : null) : delInicio[1];
-  const hueco = !esEsmeralda
+  // Cada carrusel del hueco con su configuración: el que eligió «Arriba de la primera sección» sale sobre «Ganadería» y no en el hueco.
+  const candidatosHueco: [React.ReactNode, ReturnType<typeof sanitizeCarrusel> | undefined][] = !esEsmeralda
     ? []
     : carruselesDelInicio.length || nodoVideos
-      ? [slotFotos, slotVideos, ...nodosCarrusel.slice(2)].filter(Boolean)
-      : nodosCarrusel.filter(Boolean);
+      ? [[slotFotos, car], [slotVideos, videosCar], ...nodosCarrusel.slice(2).map((n, i): [React.ReactNode, ReturnType<typeof sanitizeCarrusel>] => [n, carruseles[i + 2]])]
+      : nodosCarrusel.map((n, i): [React.ReactNode, ReturnType<typeof sanitizeCarrusel>] => [n, carruseles[i]]);
+  const hueco = candidatosHueco.filter(([n, c]) => n && c?.posicion !== "antes-secciones").map(([n]) => n);
   const carrusel = esEsmeralda ? null : carruselPropio;
   // ¿Hay columna que mostrar? (lectura cacheada; la misma que hace la tarjeta). Esmeralda reparte distinto la apertura según haya o no.
   const hayColumna = Boolean(await getUltimaColumnaLafaurie().catch(() => null));
@@ -219,6 +221,9 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
       <div className="mb-10">{columnaMovil}</div>
     </>
   ) : null;
+  const antesSecciones = esEsmeralda
+    ? candidatosHueco.filter(([n, c]) => n && c?.posicion === "antes-secciones").map(([n]) => n)
+    : [car.posicion === "antes-secciones" ? carruselConColumna : null, ...extrasEn("antes-secciones")].filter(Boolean);
   const sinSlot = body === "compacto" || body === "vanguardia";
   const trasPrincipal = carrusel || sinSlot ? undefined : columnaMovil;
 
@@ -309,7 +314,7 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
       </CardSlugsProvider>
 
       {/* La pauta horizontal (Ad Manager `home_b6`): va en una franja de borde a borde justo debajo de «Lo más reciente», antes de las franjas de secciones (el hueco bajo «Lo más reciente» lo llenan dos notas, ver `NotasDelHueco`). */}
-      <SeccionesPorBandas bandas={bandas} locale={locale} primeraEnTema={esEsmeralda} entreMovil={pautaMovil} entre={<div className="lx-fullbleed border-y border-[var(--border)] bg-[var(--bg-2)] py-1.5 [&:not(:has(iframe,img))]:border-0 [&:not(:has(iframe,img))]:bg-transparent [&:not(:has(iframe,img))]:py-0"><div className="shell"><AdsBanner zone="home_bottom" completo /></div></div>} />
+      <SeccionesPorBandas bandas={bandas} locale={locale} primeraEnTema={esEsmeralda} entreMovil={pautaMovil} antes={antesSecciones.length ? <div className="shell mb-10 mt-10 flex flex-col gap-8">{antesSecciones.map((n, i) => <div key={`as${i}`}>{n}</div>)}</div> : undefined} entre={<div className="lx-fullbleed border-y border-[var(--border)] bg-[var(--bg-2)] py-1.5 [&:not(:has(iframe,img))]:border-0 [&:not(:has(iframe,img))]:bg-transparent [&:not(:has(iframe,img))]:py-0"><div className="shell"><AdsBanner zone="home_bottom" completo /></div></div>} />
 
       {car.posicion === "abajo" && carruselConColumna && <div className="mt-12">{carruselConColumna}</div>}
       {bloqueInicio("abajo", "mt-12")}

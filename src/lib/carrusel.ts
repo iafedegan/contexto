@@ -4,7 +4,7 @@
  * las notas ya consultadas y el cliente solo pinta.
  */
 export type CarruselFuente = "portada" | "recientes" | "masleidas" | "seccion" | "propias";
-export type CarruselPosicion = "arriba" | "tras-en-vivo" | "tras-principal" | "abajo";
+export type CarruselPosicion = "arriba" | "tras-en-vivo" | "tras-principal" | "antes-secciones" | "abajo";
 
 /** Cuántos carruseles adicionales se pueden añadir además del principal. */
 export const CARRUSEL_MAX_EXTRA = 6;
@@ -174,7 +174,7 @@ export function sanitizeCarrusel(input: unknown): Required<CarruselConfig> {
     propiasPosicion: uno(c.propiasPosicion, ["antes", "despues"] as const, d.propiasPosicion),
     activo: bool(c.activo, d.activo),
     titulo: typeof c.titulo === "string" ? c.titulo.replace(/\s+/g, " ").trimStart().slice(0, 60) : d.titulo,
-    posicion: uno(c.posicion, ["arriba", "tras-en-vivo", "tras-principal", "abajo"] as const, d.posicion),
+    posicion: uno(c.posicion, ["arriba", "tras-en-vivo", "tras-principal", "antes-secciones", "abajo"] as const, d.posicion),
     fuente,
     seccion: fuente === "seccion" && typeof c.seccion === "string" && /^[a-z0-9-]{1,80}$/.test(c.seccion) ? c.seccion : "",
     cantidad: entero(c.cantidad, 3, 20, d.cantidad),

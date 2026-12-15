@@ -112,6 +112,7 @@ export function SeccionesPorBandas({
   locale,
   primeraEnTema = false,
   entre,
+  antes,
   entreMovil,
 }: {
   bandas: BandaDeSeccion[];
@@ -119,15 +120,18 @@ export function SeccionesPorBandas({
   primeraEnTema?: boolean;
   /** Lo que va antes de la primera franja (la pauta horizontal de la portada), justo debajo de «Lo más reciente». */
   entre?: React.ReactNode;
+  /** Lo que va justo antes de la primera franja, debajo de la pauta (p. ej. un carrusel «arriba de la primera sección»). */
+  antes?: React.ReactNode;
   /** Celular y tableta: pauta que se repite entre una franja y la siguiente (en el computador la lateral ya la lleva). */
   entreMovil?: React.ReactNode;
 }) {
-  if (!bandas.length) return entre ?? null;
+  if (!bandas.length) return <>{entre}{antes}</>;
   const tras = 0;
   return (
     <div data-region="bandas-secciones" className={primeraEnTema ? "mt-0" : "mt-16"}>
       {bandas.slice(0, tras).map((b, i) => <Banda key={b.slug} banda={b} indice={i} locale={locale} primeraEnTema={primeraEnTema} />)}
       {entre}
+      {antes}
       {bandas.slice(tras).map((b, i) => (
         <Fragment key={b.slug}>
           {/* Una pauta cada dos franjas (después de la 2.ª, 4.ª…), solo en celular y tableta, y nunca después de la última. */}

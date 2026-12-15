@@ -87,6 +87,7 @@ export function CarruselEditor({
             ["arriba", "Arriba, bajo el cintillo"],
             ["tras-en-vivo", "Tras el bloque «En vivo»"],
             ["tras-principal", "Tras la nota principal"],
+            ["antes-secciones", "Arriba de la primera sección (sobre «Ganadería»)"],
             ["abajo", "Al final, antes del pie"],
           ]}
           onChange={(posicion) => set({ posicion })}
