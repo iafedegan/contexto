@@ -206,38 +206,23 @@ export function ArticleDocument({
         </div>
           }
           cover={
-        // Una columna lleva el retrato del columnista, casi siempre pequeño y recortado a la cara: a todo el ancho se pixela. Va chico y centrado, en un círculo
-        // con la foto entera dentro (la cara completa, sin cortarse) sobre su propio fondo desenfocado.
+        // Una columna lleva el retrato del columnista, casi siempre pequeño y recortado a la cara: a todo el ancho se pixela. Va chico y centrado, en un círculo.
         <figure data-el="n-photo" className={esColumna ? "lx-media relative mx-auto mt-10 aspect-square w-44 overflow-hidden rounded-full ring-1 ring-[var(--border-strong)] sm:w-52" : "lx-media lx-card mt-10 aspect-[16/9] w-full"}>
           {/* «Última hora»: la insignia va en la esquina de la imagen, no en una franja. La nota que destaca hoy la lleva; se decide en el
               navegador (`/api/ultima-hora`), así marcarla o desmarcarla no regenera ninguna nota. */}
           {!preview && <InsigniaUltimaHoraNota slug={a.slug} locale={locale} className="absolute left-3 top-3 z-[5] shadow-lg" />}
           {a.coverImageUrl && esColumna ? (
-            <>
-              {/* Fondo: la misma foto desenfocada, para que el círculo no tenga bordes vacíos sea cual sea el color de la foto. */}
-              <Image src={a.coverImageUrl} alt="" aria-hidden fill sizes="64px" quality={40} className="scale-125 object-cover object-top blur-xl" />
-              {/* La foto entera (4:5), un poco más chica que el círculo y con los bordes difuminados, así la cara cabe completa. */}
-              <span
-                className="absolute inset-x-[5%] top-[9%] block aspect-[4/5]"
-                style={{
-                  WebkitMaskImage: "linear-gradient(to bottom, transparent, #000 9%), linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)",
-                  maskImage: "linear-gradient(to bottom, transparent, #000 9%), linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)",
-                  WebkitMaskComposite: "source-in",
-                  maskComposite: "intersect",
-                }}
-              >
-                <Image
-                  src={a.coverImageUrl}
-                  alt={a.coverImageAlt ?? a.title}
-                  fill
-                  priority
-                  fetchPriority="high"
-                  sizes="208px"
-                  quality={75}
-                  className="object-cover object-top"
-                />
-              </span>
-            </>
+            // Un solo retrato, sin copias: llena el círculo y, si la foto es más alta que ancha, se recorta desde abajo (queda la cara, no el pecho).
+            <Image
+              src={a.coverImageUrl}
+              alt={a.coverImageAlt ?? a.title}
+              fill
+              priority
+              fetchPriority="high"
+              sizes="208px"
+              quality={75}
+              className="object-cover object-[50%_18%]"
+            />
           ) : a.coverImageUrl ? (
             <>
               {/* Autoajuste: la foto se ve ENTERA, sin recortes, sea cual sea su tamaño (un banner muy ancho con texto ya no pierde los bordes).
