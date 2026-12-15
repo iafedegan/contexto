@@ -140,10 +140,12 @@ export async function saveArticle(formData: FormData) {
   };
 
   // Toda foto de portada nueva lleva su crédito para publicarla o programarla (las de IA y las del archivo ya lo traen).
+  // Si falta, no se tumba la pantalla: la nota se guarda y el aviso sale en el editor (ver más abajo).
+  let avisoCredito = "";
   const intentCredito = String(formData.get("intent") ?? "");
   if ((intentCredito === "publicar" || intentCredito === "programar") && coverImageUrl && coverImageCaption !== undefined) {
     const [previa] = id ? await db.select({ url: articles.coverImageUrl }).from(articles).where(eq(articles.id, id)).limit(1) : [];
-    if (previa?.url !== coverImageUrl && !creditoFotoValido(coverImageCaption)) throw new Error(`Falta el crédito de la foto de portada (formato: «${FORMATO_CREDITO}»).`);
+    if (previa?.url !== coverImageUrl && !creditoFotoValido(coverImageCaption)) avisoCredito = `Falta el crédito de la foto de portada (formato: «${FORMATO_CREDITO}»). La nota quedó guardada sin publicar.`;
   }
 
   let articleId = id;
@@ -208,6 +210,7 @@ export async function saveArticle(formData: FormData) {
   // («No se pudo abrir esta pantalla»), se vuelve al editor con el motivo a la vista.
   let aviso = "";
   try {
+    if (avisoCredito && (intent === "publicar" || intent === "programar")) throw new Error(avisoCredito);
     if (intent === "publicar") await publishArticle(articleId);
     else if (intent === "revision") await submitForReview(articleId);
     else if (intent === "editor" && editorDestino) {
