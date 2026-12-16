@@ -34,7 +34,7 @@ export function AvisoTareas() {
       <BellRing size={20} aria-hidden className="mt-0.5 shrink-0 text-[var(--accent)]" />
       <div className="min-w-0 flex-1 text-sm">
         <p className="font-semibold">{nuevas === 1 ? "Te llegó una tarea nueva" : `Te llegaron ${nuevas} tareas nuevas`}</p>
-        <p className="text-xs text-[#4b5563]">Tienes {pendientes} {pendientes === 1 ? "pieza pendiente" : "piezas pendientes"} en el consejo de redacción.</p>
+        {pendientes > 0 && <p className="text-xs text-[#4b5563]">Tienes {pendientes} {pendientes === 1 ? "pieza pendiente" : "piezas pendientes"} en el consejo de redacción.</p>}
         <Link href="/panel/pendientes" className="mt-2 inline-block font-semibold text-[var(--accent)] underline">Ver mis pendientes</Link>
       </div>
       <button type="button" onClick={cerrar} aria-label="Cerrar el aviso" className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-black/5"><X size={16} aria-hidden /></button>

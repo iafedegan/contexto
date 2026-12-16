@@ -54,7 +54,8 @@ export async function misPendientes(userId: string): Promise<Pendiente[]> {
 export async function contarMisPendientes(userId: string): Promise<{ total: number; nuevas: number }> {
   try {
     const [r] = await db
-      .select({ total: sql<number>`count(*)::int`, nuevas: sql<number>`count(*) filter (where ${editorialSlots.responsableVistoAt} is null)::int` })
+      // El total es la columna «Pendiente» (por redactar o fallidas); las que ya están en redacción o revisión salen en «Editando» y no encienden el punto rojo.
+      .select({ total: sql<number>`count(*) filter (where ${editorialSlots.status} in ('planificada', 'fallida'))::int`, nuevas: sql<number>`count(*) filter (where ${editorialSlots.responsableVistoAt} is null)::int` })
       .from(editorialSlots)
       .innerJoin(editorialPlans, eq(editorialPlans.id, editorialSlots.planId))
       .leftJoin(articles, eq(articles.id, editorialSlots.articleId))

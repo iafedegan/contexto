@@ -141,6 +141,20 @@ export async function contarNotasPendientes(userId: string): Promise<number> {
   }
 }
 
+/** Las enviadas que la persona aún no ha abierto: la columna «Pendiente» de «Mis pendientes» (al abrirlas pasan a «Editando»). Es lo que cuenta el punto rojo. */
+export async function contarNotasSinAbrir(userId: string): Promise<number> {
+  try {
+    const [row] = await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, ASIGNADAS_KEY)).limit(1);
+    const lista = Array.isArray(row?.value) ? (row.value as Asignacion[]) : [];
+    const ids = [...new Set(lista.filter((a) => a.editorId === userId && !a.abiertaAt).map((a) => a.articleId))];
+    if (!ids.length) return 0;
+    const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(articles).where(and(inArray(articles.id, ids), inArray(articles.status, [...ESTADOS_PENDIENTES])));
+    return r?.n ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Marca como abierta la nota enviada a la persona (la primera vez que la abre). Si no le fue enviada, no hace nada. */
 export async function marcarAsignacionAbierta(articleId: string, userId: string): Promise<void> {
   // Abrir una nota que le enviaron cuenta como revisarla (una vez por día en el informe).
