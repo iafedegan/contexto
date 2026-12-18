@@ -117,8 +117,8 @@ export function sectionElsCss(input: unknown, scope = "[data-site-root]"): strin
       if (l.length) rules.push(`${sel}:not(svg){${l.join(";")}}`);
       return;
     }
-    // Barra del menú: su fondo sale de `--nav-bg` (puesta en línea en site-header.tsx), por eso se pisa también la variable.
-    if (id === "h-menu" && s.fondo) rules.push(`${sel}{background:${s.fondo}!important;--nav-bg:${s.fondo}!important}`);
+    // Barra del menú: su fondo sale de `--nav-bg` (puesta en línea en site-header.tsx), por eso se pisa también la variable (y `--cg-fondo-menu`, el fondo de los submenús desplegables, que es el mismo).
+    if (id === "h-menu" && s.fondo) rules.push(`${sel}{background:${s.fondo}!important;--nav-bg:${s.fondo}!important;--cg-fondo-menu:${s.fondo}!important}`);
     const d: string[] = [];
     const family = homeFontFamily(s.font);
     if (family) d.push(`font-family:${family}!important`);

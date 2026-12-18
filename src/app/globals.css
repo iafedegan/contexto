@@ -2698,10 +2698,10 @@ nav.cg-navfed .lx-navrail > div > button[aria-haspopup="menu"]:not(.lx-link + *)
 .lx-iconos button:hover, .lx-iconos a:hover { background: rgba(255, 255, 255, 0.24); }
 /* Submenús: verde de FEDEGÁN, letra oscura, esquinas redondeadas. */
 nav.cg-navfed [role="menu"] > div {
-  --nav-bg: #72bf44; --fg: #0d2318; --fg-muted: #1f3a28; --accent: #0d2318;
+  --nav-bg: var(--cg-fondo-menu, #72bf44); --fg: #0d2318; --fg-muted: #1f3a28; --accent: #0d2318;
   --border: rgba(13, 35, 24, 0.18); --border-strong: rgba(13, 35, 24, 0.2); --surface-2: rgba(255, 255, 255, 0.3);
   border-radius: 1.1rem; border-color: rgba(13, 35, 24, 0.18);
-  background: #72bf44; color: #0d2318;
+  background: var(--cg-fondo-menu, #72bf44); color: #0d2318;
 }
 nav.cg-navfed [role="menu"] .lx-ui { letter-spacing: 0.01em; font-size: 0.9rem; font-weight: 500; }
 nav.cg-navfed .lx-link[aria-current] { color: #0d2318 !important; -webkit-text-fill-color: #0d2318 !important; background: rgba(255, 255, 255, 0.4); }
@@ -2716,9 +2716,9 @@ nav.cg-navfed .lx-link[aria-current] { color: #0d2318 !important; -webkit-text-f
 /* Iconos dentro de la barra verde (secciones): círculos claros como en la barra de FEDEGÁN. */
 /* El menú «Más» también va en verde de FEDEGÁN con letra oscura, como los submenús. */
 nav.cg-navfed div[role="menu"][class*="overflow-y-auto"] {
-  --nav-bg: #72bf44; --fg: #0d2318; --fg-muted: #1f3a28; --accent: #0d2318;
+  --nav-bg: var(--cg-fondo-menu, #72bf44); --fg: #0d2318; --fg-muted: #1f3a28; --accent: #0d2318;
   --border: rgba(13, 35, 24, 0.18); --border-strong: rgba(13, 35, 24, 0.2); --surface-2: rgba(255, 255, 255, 0.3);
-  border-radius: 1.1rem; background: #72bf44; color: #0d2318;
+  border-radius: 1.1rem; background: var(--cg-fondo-menu, #72bf44); color: #0d2318;
 }
 
 /* ====== Apertura de la portada Esmeralda (components/article-card.tsx: CineCard, DestacadaCard, UltimoCard). ====== */
