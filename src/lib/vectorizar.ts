@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { articles } from "@/db/schema";
 import { embedMany, embeddingsDisponibles, ultimoErrorEmbeddings } from "@/lib/embeddings";
@@ -46,4 +46,19 @@ export async function vectorizarPendientes(presupuestoMs: number): Promise<Resul
     if (guardadas === 0) return { ok: false, hechas, pendientes: await cuenta(), motivo: `El proveedor no devolvió vectores: ${ultimoErrorEmbeddings() ?? "sin detalle"}. Se reintenta en la próxima ejecución.` };
   }
   return { ok: true, hechas, pendientes: await cuenta() };
+}
+
+/** Vectoriza ya las notas dadas (las que acaban de salir al aire), sin esperar al proceso por hora. Si el proveedor falla, ese proceso las recoge. */
+export async function vectorizarNotas(ids: string[]): Promise<number> {
+  if (!ids.length || !(await embeddingsDisponibles())) return 0;
+  const lote = await db.select({ id: articles.id, title: articles.title, excerpt: articles.excerpt, body: articles.body }).from(articles).where(and(inArray(articles.id, ids), isNull(articles.embedding)));
+  if (!lote.length) return 0;
+  const vectores = await embedMany(lote.map(textoDe));
+  let hechas = 0;
+  for (const [i, v] of vectores.entries()) {
+    if (!v) continue;
+    await db.update(articles).set({ embedding: v }).where(eq(articles.id, lote[i].id));
+    hechas++;
+  }
+  return hechas;
 }

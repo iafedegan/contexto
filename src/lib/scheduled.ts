@@ -1,3 +1,4 @@
+import { vectorizarNotas } from "@/lib/vectorizar";
 import "server-only";
 import { and, eq, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -50,6 +51,8 @@ export async function procesarProgramadas(opciones: { forzar?: boolean } = {}): 
   const ids = filas.map((f) => f.id);
   // Las notas YA están publicadas: si refrescar el sitio falla, no se deshace nada ni se oculta lo ocurrido.
   await revalidarNotas(ids).catch((err) => console.error("procesarProgramadas: no se pudo revalidar", err));
+  // Una nota programada también queda vectorizada (y por tanto la encuentra el asistente) en el momento en que sale, no en la próxima pasada por hora.
+  await vectorizarNotas(ids).catch((err) => console.error("procesarProgramadas: no se pudo vectorizar", err));
   emitir("nota.publicada", { ids });
   return { ids, slugs: filas.map((f) => f.slug) };
 }
