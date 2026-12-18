@@ -73,6 +73,8 @@ export function toOrQuery(input: string): string {
     salida.add(w);
     if (/[a-z]ion$/.test(w)) salida.add(w.replace(/ion$/, "ión"));
     if (/[a-z](ia|io)$/.test(w)) salida.add(w.replace(/(ia|io)$/, (m) => (m === "ia" ? "ía" : "ío")));
+    // Las palabras agudas que acaban en «n» llevan tilde («Belén», «Medellín», «también», «Japón»): «belen» o «medellin» no encontraban nada.
+    if (/[a-z][aeiou]n$/.test(w) && !/ion$/.test(w)) salida.add(w.replace(/([aeiou])n$/, (_, v: string) => `${{ a: "á", e: "é", i: "í", o: "ó", u: "ú" }[v]}n`));
   }
   return [...salida].join(" or ");
 }

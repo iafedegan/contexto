@@ -109,6 +109,9 @@ test("consulta Y: cada palabra debe estar, con su variante con tilde, y sin pala
   assert.equal(toAndQuery("vacunacion"), "(vacunacion | vacunación)");
   assert.equal(toAndQuery("novillo gordo en Medellín"), "novillo & gordo & medellín");
   assert.equal(toAndQuery("¿qué?"), "");
+  // Sin tilde también se encuentra «Belén» y «Medellín».
+  assert.equal(toAndQuery("belen"), "(belen | belén)");
+  assert.equal(toAndQuery("feria Medellin"), "(feria | fería) & (medellin | medellín)");
 });
 
 test("buscar por «recientes»: primero las que traen la palabra en el titular, y entre ellas la más nueva", async () => {
