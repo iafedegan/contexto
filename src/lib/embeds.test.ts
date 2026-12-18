@@ -40,3 +40,14 @@ test("no publica el pie de ejemplo que dejó el panel, pero sí el que escribió
   const escrito = "<figure><img src=\"a.jpg\"><figcaption>22 años, 22 logros · Fuente: X</figcaption></figure>";
   assert.equal(quitarPiesDeEjemplo(escrito), escrito);
 });
+
+test("el código iframe de Facebook pegado como texto se vuelve la publicación incrustada", () => {
+  const iframe = '&lt;iframe src="https://www.facebook.com/plugins/post.php?href=https%3A%2F%2Fwww.facebook.com%2Fcabetoperez%2Fposts%2Fpfbid0u1WQ&amp;show_text=true&amp;width=500" width="500" height="498" style="border:none" allowfullscreen="true"&gt;&lt;/iframe&gt;';
+  assert.equal(embedDeCodigo(iframe)?.tipo, "facebook");
+  const r = incrustarEnlaces(`<p>Antes.</p><p>${iframe}</p><h2>Siguiente</h2>`);
+  assert.ok(!r.includes("&lt;iframe"));
+  assert.match(r, /<figure class="lx-embed lx-embed-social">/);
+  assert.match(r, /plugins\/post\.php\?href=https%3A%2F%2Fwww\.facebook\.com%2Fcabetoperez%2Fposts%2Fpfbid0u1WQ/);
+  assert.match(r, /<p>Antes\.<\/p>/);
+  assert.match(r, /<h2>Siguiente<\/h2>/);
+});

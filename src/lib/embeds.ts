@@ -129,7 +129,18 @@ const deEntidades = (u: string) => u.replace(/&amp;/g, "&").replace(/&quot;.*$/,
 export function embedDeCodigo(texto: string): Embed | null {
   if (!MARCAS_CODIGO.test(texto)) return null;
   for (const m of texto.matchAll(URL_EN_TEXTO)) {
-    const e = parseEmbed(deEntidades(m[0]));
+    const url = deEntidades(m[0]);
+    // El código «iframe» de Facebook trae la página de incrustación (plugins/post.php?href=…): se toma la publicación que lleva en «href».
+    const plugin = url.match(/^https?:\/\/(?:www\.)?facebook\.com\/plugins\/(?:post|video)\.php\?(?:[^#\s]*&)?href=([^&#\s]+)/i);
+    if (plugin) {
+      try {
+        const e = parseEmbed(decodeURIComponent(plugin[1]));
+        if (e) return e;
+      } catch {
+        /* href mal formado: se sigue con el resto */
+      }
+    }
+    const e = parseEmbed(url);
     if (e) return e;
   }
   return null;
@@ -140,6 +151,13 @@ export function embedDeCodigo(texto: string): Embed | null {
  * apertura hasta el «</blockquote>» (y el «<script>» que lo sigue), por la publicación incrustada.
  */
 export function incrustarCodigoPegado(html: string): string {
+  // El «<iframe …></iframe>» pegado como texto (así lo da Facebook en «Insertar»): se ve escrito en la página; se cambia, con su párrafo, por la publicación.
+  html = html.replace(/(<p[^>]*>\s*)?&lt;iframe\b[^]*?&lt;\/iframe&gt;(\s*<\/p>)?/gi, (bloque, abre?: string, cierra?: string) => {
+    const e = embedDeCodigo(bloque.replace(/<[^>]+>/g, " "));
+    if (!e) return bloque;
+    // Si el párrafo traía más texto (solo se llevó una de sus mitades), se conserva el resto.
+    return (abre && !cierra ? `${abre}</p>` : "") + embedHtml(e, NOMBRE_EMBED[e.tipo], { pie: false }) + (cierra && !abre ? "<p>" : "");
+  });
   const apertura = /(?:&lt;|<)blockquote[^]{0,200}?(?:twitter-tweet|instagram-media|tiktok-embed)/i;
   let salida = html;
   for (let vuelta = 0; vuelta < 6; vuelta++) {
