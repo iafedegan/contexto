@@ -653,6 +653,23 @@ export function PreviewChrome({
                         ))}
                       </div>
                     </div>
+                    {/* Encender o apagar la «Columna destacada» (el recuadro arriba de «Lo más leído»): apagada, las notas se reacomodan. */}
+                    <div className="mt-3 flex items-start justify-between gap-3 rounded-[var(--radius)] border border-[var(--border)] p-3">
+                      <div>
+                        <p className="text-sm font-semibold">Columna destacada</p>
+                        <p className="text-xs text-[var(--fg-muted)]">El recuadro de la columna de opinión arriba de «Lo más leído». Apagada, no sale y las notas se reacomodan.</p>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={layout.columnaDestacada !== false}
+                        aria-label="Columna destacada"
+                        onClick={() => editLayout({ ...layout, columnaDestacada: layout.columnaDestacada === false })}
+                        className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition ${layout.columnaDestacada !== false ? "bg-[var(--accent)]" : "bg-[var(--border-strong)]"}`}
+                      >
+                        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${layout.columnaDestacada !== false ? "left-[1.375rem]" : "left-0.5"}`} />
+                      </button>
+                    </div>
                     {/* Crear plantilla desde cero, dentro del mismo bloque. */}
                     <details className="mt-3 rounded-[var(--radius)] border border-[var(--border)]">
                       <summary className="cursor-pointer px-3 py-2.5 text-sm font-semibold">Crear una plantilla desde cero</summary>

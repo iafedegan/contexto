@@ -987,6 +987,8 @@ export type HomeLayoutConfig = {
   riverColumns?: number;
   /** Ancho de la columna de la nota principal frente a «Lo último» en «Esmeralda Real» (pantallas anchas). */
   anchoPrincipal?: "normal" | "ancha" | "muyAncha";
+  /** «Columna destacada» de la portada (el recuadro arriba de «Lo más leído»). Apagada, no sale y las notas se reacomodan. Por defecto, encendida. */
+  columnaDestacada?: boolean;
   /** Fondo de la plantilla (color sólido o degradado). */
   background?: HomeBackground;
   /** Estilo por componente: navbar, hero, cuerpo, tarjetas y pie. */

@@ -201,7 +201,9 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
   const hueco = candidatosHueco.filter(([n, c]) => n && c?.posicion !== "antes-secciones").map(([n]) => n);
   const carrusel = esEsmeralda ? null : carruselPropio;
   // ¿Hay columna que mostrar? (lectura cacheada; la misma que hace la tarjeta). Esmeralda reparte distinto la apertura según haya o no.
-  const hayColumna = Boolean(await getUltimaColumnaLafaurie().catch(() => null));
+  // Se apaga desde /panel/portada («Columna destacada»): sin ella no se lee ni se pinta, y las notas ocupan su lugar.
+  const mostrarColumna = layout.columnaDestacada !== false;
+  const hayColumna = mostrarColumna && Boolean(await getUltimaColumnaLafaurie().catch(() => null));
   const masLeidas = esEsmeralda ? await getMostReadArticles(3).catch(() => []) : [];
   // Para llenar el hueco que deja la barra lateral (más alta que «Lo más reciente»): una nota grande y una pequeña que aún no salen en la portada.
   const usadas = new Set(articles.map((a) => a.slug));
@@ -210,15 +212,15 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
   // Pauta de celular y tableta: un cuadro de 336×280 (el formato que sí cabe en una pantalla angosta) entre la apertura y «Lo más reciente» y
   // cada dos franjas de secciones. En el computador esos espacios los cubren la lateral y la franja horizontal.
   const pautaMovil = <AdsBanner zone="home_billboard" className="mx-auto my-2" />;
-  const columnaMovil = (
+  const columnaMovil = mostrarColumna ? (
     <div className={columnaArriba ? undefined : "lg:hidden"}>
       <ColumnaLafaurieSuelta locale={locale} tarjeta={esEsmeralda} />
     </div>
-  );
+  ) : null;
   const carruselConColumna = carrusel ? (
     <>
       {carrusel}
-      <div className="mb-10">{columnaMovil}</div>
+      {columnaMovil && <div className="mb-10">{columnaMovil}</div>}
     </>
   ) : null;
   // Los carruseles «arriba de una sección», cada uno delante de la que eligió (la primera franja, «Actualidad» o una sección con franja).
@@ -318,9 +320,9 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
           ) : body === "gremial" ? (
             <GremialTemplate {...props} trasPrincipal={trasPrincipal} />
           ) : (
-            <EsmeraldaTemplate {...props} antesDeActualidad={antesDeActualidad ? grupoDeCarruseles(antesDeActualidad.nodos) : undefined} pautaMovil={pautaMovil} trasPrincipal={trasPrincipal} conColumna={hayColumna} hueco={hueco.length ? hueco : undefined} masLeidas={masLeidas} bajoReciente={extrasRecientes.length > 0 ? <NotasDelHueco notas={extrasRecientes} locale={locale} /> : undefined} lateral={<SiteSidebar locale={locale} columnaEnMovil={false} sinColumna={columnaArriba} />} />
+            <EsmeraldaTemplate {...props} antesDeActualidad={antesDeActualidad ? grupoDeCarruseles(antesDeActualidad.nodos) : undefined} pautaMovil={pautaMovil} trasPrincipal={trasPrincipal} conColumna={hayColumna} hueco={hueco.length ? hueco : undefined} masLeidas={masLeidas} bajoReciente={extrasRecientes.length > 0 ? <NotasDelHueco notas={extrasRecientes} locale={locale} /> : undefined} lateral={<SiteSidebar locale={locale} columnaEnMovil={false} sinColumna={columnaArriba || !mostrarColumna} />} />
           )}
-          {!carrusel && sinSlot && <div className="mt-8">{columnaMovil}</div>}
+          {!carrusel && sinSlot && columnaMovil && <div className="mt-8">{columnaMovil}</div>}
 
           {car.posicion === "tras-principal" && carruselConColumna && <div className="mt-12">{carruselConColumna}</div>}
           {bloqueInicio("tras-principal", "mt-12")}
@@ -330,7 +332,7 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
           <AdsBanner zone="home_billboard" className="mx-auto mt-14" />
         </div>
 
-        {!esEsmeralda && <SiteSidebar locale={locale} columnaEnMovil={false} />}
+        {!esEsmeralda && <SiteSidebar locale={locale} columnaEnMovil={false} sinColumna={!mostrarColumna} />}
       </div>
       </CardSlugsProvider>
 

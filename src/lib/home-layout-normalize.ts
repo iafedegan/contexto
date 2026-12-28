@@ -43,7 +43,7 @@ export function normalizeLayout(input: HomeLayoutConfig): HomeLayoutConfig {
   const sectionFilters = (["cabecera", "izquierda", "centro", "derecha", "barra", "oculto"] as const).find((p) => p === input.sectionFilters);
   // Ancho de la columna principal: solo vale uno de los tres.
   const anchoPrincipal = (["normal", "ancha", "muyAncha"] as const).find((p) => p === input.anchoPrincipal);
-  return { ...input, ...(templateId ? { templateId } : {}), anchoPrincipal: anchoPrincipal ?? "ancha", regions: sanitizeRegions(input.regions), pantallas: sanitizePantallas(input.pantallas), parts, sectionFilters: sectionFilters ?? "cabecera", ticker: sanitizeTicker(input.ticker), carrusel: sanitizeCarrusel(input.carrusel), carruseles: sanitizeCarruseles(input.carruseles), textos: sanitizeTextos(input.textos), menuNav: sanitizeMenuNavbar(input.menuNav), sectionEls: sanitizeSectionEls(input.sectionEls), zones: sanitizeZones(input.zones) };
+  return { ...input, ...(templateId ? { templateId } : {}), anchoPrincipal: anchoPrincipal ?? "ancha", columnaDestacada: input.columnaDestacada !== false, regions: sanitizeRegions(input.regions), pantallas: sanitizePantallas(input.pantallas), parts, sectionFilters: sectionFilters ?? "cabecera", ticker: sanitizeTicker(input.ticker), carrusel: sanitizeCarrusel(input.carrusel), carruseles: sanitizeCarruseles(input.carruseles), textos: sanitizeTextos(input.textos), menuNav: sanitizeMenuNavbar(input.menuNav), sectionEls: sanitizeSectionEls(input.sectionEls), zones: sanitizeZones(input.zones) };
 }
 
 // Copia con las claves de cada objeto en orden alfabético y sin valores `undefined` (como queda al guardarlo en jsonb, que reordena claves).
