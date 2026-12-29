@@ -96,6 +96,8 @@ export function PreviewChrome({
   const cssSeccion = layout ? cssPorPantalla(layout.sectionEls, (p) => layout.pantallas?.[p]?.sectionEls, (v) => sectionElsCss(v)) : "";
   const [panel, setPanel] = useState(false);
   const [region, setRegion] = useState<RegionId>("navbar");
+  // Se hizo clic en el recuadro «Columna destacada»: Propiedades muestra su interruptor en vez del cuerpo entero.
+  const [columnaSel, setColumnaSel] = useState(false);
   const [foco, setFoco] = useState<Foco>(null);
   const [flash, setFlash] = useState(0);
   const [secEl, setSecEl] = useState<SectionElId>(enNota ? "n-title" : "title");
@@ -513,6 +515,14 @@ export function PreviewChrome({
               return;
             }
           }
+          setColumnaSel(false);
+          if (el.closest("[data-columna]")) {
+            e.preventDefault();
+            setColumnaSel(true);
+            setRegion("body");
+            elegir("parte");
+            return;
+          }
           const piece = el.closest("[data-el]")?.getAttribute("data-el") as SectionElId | null;
           if (piece) {
             setSecEl(piece);
@@ -622,6 +632,9 @@ export function PreviewChrome({
                     onRegions={(regions) => editVisual({ regions })}
                     onTextos={(textos) => editLayout({ ...layout, textos: textos ?? {} })}
                     onMenu={(menuNav) => editVisual({ menuNav: menuNav ?? {} })}
+                    onColumnaDestacada={(activa) => editLayout({ ...layout, columnaDestacada: activa })}
+                    columnaSel={columnaSel}
+                    onColumnaSel={setColumnaSel}
                     secciones={sections.filter((x) => !x.parentId).map((x) => ({ slug: x.slug, name: x.name }))}
                     nota={nota}
                     onNotaChange={(p) => selSlug && patchBlock(selSlug, p)}
@@ -652,23 +665,6 @@ export function PreviewChrome({
                           </button>
                         ))}
                       </div>
-                    </div>
-                    {/* Encender o apagar la «Columna destacada» (el recuadro arriba de «Lo más leído»): apagada, las notas se reacomodan. */}
-                    <div className="mt-3 flex items-start justify-between gap-3 rounded-[var(--radius)] border border-[var(--border)] p-3">
-                      <div>
-                        <p className="text-sm font-semibold">Columna destacada</p>
-                        <p className="text-xs text-[var(--fg-muted)]">El recuadro de la columna de opinión arriba de «Lo más leído». Apagada, no sale y las notas se reacomodan.</p>
-                      </div>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={layout.columnaDestacada !== false}
-                        aria-label="Columna destacada"
-                        onClick={() => editLayout({ ...layout, columnaDestacada: layout.columnaDestacada === false })}
-                        className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition ${layout.columnaDestacada !== false ? "bg-[var(--accent)]" : "bg-[var(--border-strong)]"}`}
-                      >
-                        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${layout.columnaDestacada !== false ? "left-[1.375rem]" : "left-0.5"}`} />
-                      </button>
                     </div>
                     {/* Crear plantilla desde cero, dentro del mismo bloque. */}
                     <details className="mt-3 rounded-[var(--radius)] border border-[var(--border)]">

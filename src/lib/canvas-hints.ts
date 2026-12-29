@@ -69,6 +69,9 @@ export function installCanvasHints(doc: Document, labels: HintLabels, accion = "
       const t = labels.note(root.getAttribute("data-bs-root") ?? "");
       if (t) return { el: root, text: t };
     }
+    // La «Columna destacada» de la portada (se puede apagar desde Propiedades).
+    const columna = from.closest<HTMLElement>("[data-columna]");
+    if (columna) return { el: columna, text: "Columna destacada" };
     const piece = from.closest<HTMLElement>("[data-el]");
     if (piece) {
       const t = labels.piece(piece.getAttribute("data-el") ?? "");

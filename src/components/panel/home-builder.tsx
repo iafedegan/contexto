@@ -96,6 +96,8 @@ export function HomeBuilder({
   // Qué está elegido en la página.
   const [selected, setSelected] = useState<number | null>(null);
   const [region, setRegion] = useState<RegionId>("navbar");
+  // Se hizo clic en el recuadro «Columna destacada»: Propiedades muestra su interruptor en vez del cuerpo entero.
+  const [columnaSel, setColumnaSel] = useState(false);
   const [foco, setFoco] = useState<Foco>(null);
   const [flash, setFlash] = useState(0);
   const [secEl, setSecEl] = useState<SectionElId>("title");
@@ -340,6 +342,13 @@ export function HomeBuilder({
             setPreviewPath("/vista-portada");
             return;
           }
+        }
+        setColumnaSel(false);
+        if (el.closest("[data-columna]")) {
+          setColumnaSel(true);
+          setRegion("body");
+          focusOn("parte");
+          return;
         }
         // Pieza suelta del encabezado de una sección (migas, título…): abre su editor.
         const piece = el.closest("[data-el]")?.getAttribute("data-el") as SectionElId | null;
@@ -1004,6 +1013,9 @@ export function HomeBuilder({
               onRegions={(regions: RegionStyles) => patchVisual({ regions })}
               onTextos={(textos) => patchLayout({ textos: textos ?? {} })}
               onMenu={(menuNav) => patchVisual({ menuNav: menuNav ?? {} })}
+              onColumnaDestacada={(activa) => patchLayout({ columnaDestacada: activa })}
+              columnaSel={columnaSel}
+              onColumnaSel={setColumnaSel}
               pieza={piezaCab}
               onPieza={setPiezaCab}
               onSectionEls={(sectionEls) => patchVisual({ sectionEls })}

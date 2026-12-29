@@ -43,6 +43,9 @@ export function PropiedadesCard({
   onRegions,
   onTextos,
   onMenu,
+  onColumnaDestacada,
+  columnaSel = false,
+  onColumnaSel,
   pieza = null,
   onPieza,
   onSectionEls,
@@ -66,6 +69,11 @@ export function PropiedadesCard({
   onTextos: (next: TextosCabecera | undefined) => void;
   /** Cambia el menú de la barra (`undefined` = el original). */
   onMenu: (next: MenuNavbar | undefined) => void;
+  /** Enciende o apaga la «Columna destacada» de la portada (se ve en «Cuerpo»). */
+  onColumnaDestacada?: (activa: boolean) => void;
+  /** Se eligió el recuadro «Columna destacada» en la página: se muestran solo sus propiedades. */
+  columnaSel?: boolean;
+  onColumnaSel?: (v: boolean) => void;
   /** Pieza de la cabecera elegida (nombre, logo, fecha…); `null` = toda la cabecera. */
   pieza?: SectionElId | null;
   onPieza?: (p: SectionElId | null) => void;
@@ -151,6 +159,35 @@ export function PropiedadesCard({
         ) : foco === "nota" && nota ? (
           <NotaPanel key={`${nota.index}:${nota.title}`} nota={nota} layout={layout} onRegions={onRegions} onChange={onNotaChange} onClear={onNotaClear} zone={zone} />
         ) : (
+          columnaSel && region === "body" && onColumnaDestacada ? (
+            <div className="flex flex-col gap-3">
+              <p className="flex flex-wrap items-center gap-1 text-xs text-[var(--fg-muted)]">
+                Portada <ChevronRight size={12} aria-hidden /> <span className="font-semibold text-[var(--fg)]">Columna destacada</span>
+              </p>
+              <div className="flex items-start justify-between gap-3 rounded-[var(--radius)] border border-[var(--border)] p-3">
+                <div>
+                  <p className="text-sm font-semibold">Mostrar la columna destacada</p>
+                  <p className="text-xs text-[var(--fg-muted)]">El recuadro de la columna de opinión arriba de «Lo más leído». Apagada, no sale y las notas se reacomodan.</p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={layout.columnaDestacada !== false}
+                  aria-label="Mostrar la columna destacada"
+                  onClick={() => onColumnaDestacada(layout.columnaDestacada === false)}
+                  className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition ${layout.columnaDestacada !== false ? "bg-[var(--accent)]" : "bg-[var(--border-strong)]"}`}
+                >
+                  <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${layout.columnaDestacada !== false ? "left-[1.375rem]" : "left-0.5"}`} />
+                </button>
+              </div>
+              <p className="text-xs leading-snug text-[var(--fg-muted)]">Qué columna se muestra se elige al editar la nota de opinión («¿Es la columna destacada?»).</p>
+              {onColumnaSel && (
+                <button type="button" onClick={() => onColumnaSel(false)} className="self-start text-xs font-semibold text-[var(--accent)] hover:underline">
+                  Ver el resto del cuerpo
+                </button>
+              )}
+            </div>
+          ) : (
           <div className="flex flex-col gap-3">
             <p className="flex flex-wrap items-center gap-1 text-xs text-[var(--fg-muted)]">
               Portada <ChevronRight size={12} aria-hidden /> <span className="font-semibold text-[var(--fg)]">{parteLabel(region)}</span>
@@ -202,6 +239,22 @@ export function PropiedadesCard({
             ) : (
               <>
                 {/* Lo de cada pieza (textos, menú, tipografía) vive en su pieza: aquí solo lo de toda la cabecera, sin repetir. */}
+                {/* Apagada, el recuadro ya no está en la página para hacerle clic: desde aquí se vuelve a encender. */}
+                {region === "body" && onColumnaDestacada && (
+                  <div className="flex items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--border)] px-3 py-2">
+                    <p className="text-sm font-semibold">Columna destacada</p>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={layout.columnaDestacada !== false}
+                      aria-label="Columna destacada"
+                      onClick={() => onColumnaDestacada(layout.columnaDestacada === false)}
+                      className={`relative h-6 w-11 shrink-0 rounded-full transition ${layout.columnaDestacada !== false ? "bg-[var(--accent)]" : "bg-[var(--border-strong)]"}`}
+                    >
+                      <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${layout.columnaDestacada !== false ? "left-[1.375rem]" : "left-0.5"}`} />
+                    </button>
+                  </div>
+                )}
                 <RegionEditor value={layout.regions ?? {}} active={region} onActive={onRegion} onChange={onRegions} only={PARTES} />
               </>
             )}
@@ -211,6 +264,7 @@ export function PropiedadesCard({
               </button>
             )}
           </div>
+          )
         )}
       </div>
     </section>

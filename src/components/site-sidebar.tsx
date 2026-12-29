@@ -135,7 +135,7 @@ export async function ColumnaLafaurieSuelta({ locale, tarjeta = false }: { local
 /** La columna destacada como tarjeta (apertura de la portada): retrato con aro de acento, rótulo, título, firma y una invitación a leerla. */
 function ColumnaTarjeta({ locale, columna }: { locale: Locale; columna: NonNullable<Awaited<ReturnType<typeof getUltimaColumnaLafaurie>>> }) {
   return (
-    <section className="cg-columna group">
+    <section className="cg-columna group" data-columna>
       <Link href={hrefNota(locale, columna)} className="flex items-center gap-4 p-3 sm:gap-4">
         {columna.authorAvatarUrl && (
           <ImagenSitio
