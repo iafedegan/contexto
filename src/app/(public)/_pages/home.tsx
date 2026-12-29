@@ -204,7 +204,7 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
   // Se apaga desde /panel/portada («Columna destacada»): sin ella no se lee ni se pinta, y las notas ocupan su lugar.
   const mostrarColumna = layout.columnaDestacada !== false;
   const hayColumna = mostrarColumna && Boolean(await getUltimaColumnaLafaurie().catch(() => null));
-  const masLeidas = esEsmeralda ? await getMostReadArticles(3).catch(() => []) : [];
+  const masLeidas = esEsmeralda ? await getMostReadArticles(hayColumna ? 3 : 5).catch(() => []) : [];
   // Para llenar el hueco que deja la barra lateral (más alta que «Lo más reciente»): una nota grande y una pequeña que aún no salen en la portada.
   const usadas = new Set(articles.map((a) => a.slug));
   const extrasRecientes = esEsmeralda ? (await getRecentArticles(30).catch(() => [])).filter((a) => !usadas.has(a.slug)).slice(0, 2) : [];

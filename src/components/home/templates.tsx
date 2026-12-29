@@ -413,6 +413,7 @@ export function EsmeraldaTemplate({
   antesDeActualidad,
   pautaMovil,
   masLeidas,
+  conColumna,
   locale = DEFAULT_LOCALE,
   builderSelected,
   builderOverIndex,
@@ -444,7 +445,8 @@ export function EsmeraldaTemplate({
   const restoRio = base.slice(mosaico.length);
   // La cuadrícula de abajo se recorta a filas completas.
   const rio = restoRio.length > colsRio ? restoRio.slice(0, restoRio.length - (restoRio.length % colsRio)) : restoRio;
-  const leidas = (masLeidas ?? []).slice(0, 3);
+  // Sin columna destacada arriba, «Lo más leído» ocupa su lugar: 5 notas en vez de 3, y la principal crece para igualarlo.
+  const leidas = (masLeidas ?? []).slice(0, conColumna === false ? 5 : 3);
 
   return (
     <div className="flex flex-col gap-12 sm:gap-20">
