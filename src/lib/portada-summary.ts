@@ -90,6 +90,12 @@ export function summarizeChanges(
   if (bl.breveDirection !== cl.breveDirection || bl.breveColumns !== cl.breveColumns || bl.riverColumns !== cl.riverColumns) {
     out.push({ id: "disposicion", text: "Disposición de «En breve» y «Lo más reciente»" });
   }
+  if ((bl.columnaDestacada !== false) !== (cl.columnaDestacada !== false)) {
+    out.push({ id: "columna", text: `Columna destacada: ${cl.columnaDestacada === false ? "apagada" : "encendida"}` });
+  }
+  if ((bl.anchoPrincipal ?? "ancha") !== (cl.anchoPrincipal ?? "ancha")) {
+    out.push({ id: "anchoPrincipal", text: "Ancho de la nota principal" });
+  }
   if (stable(bl.background) !== stable(cl.background)) {
     out.push({ id: "fondo", text: "Fondo de la página" });
   }
