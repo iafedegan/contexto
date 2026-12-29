@@ -400,19 +400,19 @@ function MosaicoCard({ a, locale }: { a: ArticleListItem; locale: Locale }) {
 function LeidoCard({ a, index, locale }: { a: ArticleListItem; index?: number; locale: Locale }) {
   const st = cardStyle(a, "leido");
   return (
-    <article data-bs-root={a.slug} className="group relative flex items-center gap-3 px-4 py-2">
+    <article data-bs-root={a.slug} className="group relative flex items-center gap-3 px-4 py-2 xl:[--leido-fs:clamp(0.88rem,calc(100cqh/var(--n,3)*0.16),1.4rem)] xl:[--leido-num:clamp(1.5rem,calc(100cqh/var(--n,3)*0.24),2.2rem)] xl:[--leido-img:clamp(4.5rem,calc(100cqh/var(--n,3)*0.9),9rem)] xl:gap-4">
       {typeof index === "number" && (
-        <span aria-hidden className="lx-display w-8 shrink-0 text-[1.5rem] font-semibold leading-none text-[var(--accent)] [font-variant-numeric:lining-nums]">
+        <span aria-hidden className="lx-display w-8 shrink-0 text-[1.5rem] font-semibold leading-none xl:w-auto xl:min-w-[1.6em] xl:text-[length:var(--leido-num)] text-[var(--accent)] [font-variant-numeric:lining-nums]">
           {String(index + 1).padStart(2, "0")}
         </span>
       )}
-      <h3 className="lx-ui line-clamp-2 min-w-0 flex-1 font-medium leading-snug" style={{ ...st.title, fontSize: "0.88rem" }}>
+      <h3 className="lx-ui line-clamp-2 xl:line-clamp-3 min-w-0 flex-1 font-medium leading-snug" style={{ ...st.title, fontSize: "var(--leido-fs, 0.88rem)" }}>
         <Link href={hrefNota(locale, a)} className="transition-colors hover:text-[var(--link)] after:absolute after:inset-0 after:z-[2]">
           {a.title}
         </Link>
       </h3>
-      <span className="lx-media block w-16 shrink-0 overflow-hidden rounded-[var(--radius)] ring-1 ring-[var(--border)] sm:w-[4.5rem]">
-        <CardMedia src={a.coverImageUrl} alt="" seed={a.slug} label={a.categoryName ?? a.title} ratio="aspect-[4/3]" sizes="72px" />
+      <span className="lx-media block w-16 shrink-0 overflow-hidden rounded-[var(--radius)] ring-1 ring-[var(--border)] sm:w-[4.5rem] xl:w-[var(--leido-img)]">
+        <CardMedia src={a.coverImageUrl} alt="" seed={a.slug} label={a.categoryName ?? a.title} ratio="aspect-[4/3]" sizes="(min-width: 1280px) 176px, 72px" />
       </span>
     </article>
   );

@@ -468,7 +468,7 @@ export function EsmeraldaTemplate({
                   {locale === "en" ? "Most read" : "Lo más leído"}
                 </h2>
               </header>
-              <div className="flex flex-1 flex-col justify-between divide-y divide-[var(--border)]">
+              <div className="flex min-h-0 flex-1 flex-col justify-between divide-y divide-[var(--border)] xl:min-h-[calc(var(--n)*4.75rem)] xl:[container-type:size]" style={{ "--n": leidas.length } as React.CSSProperties}>
                 {leidas.map((a, i) => wrap(a, <ArticleCard a={a} locale={locale} variant="leido" index={i} />))}
               </div>
             </div>
