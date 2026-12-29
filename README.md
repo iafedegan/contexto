@@ -146,6 +146,7 @@ cualquier fecha de publicación, con el contador diario que alimenta el beacon d
 al menos una lectura: no se rellena con notas que nadie leyó, así que puede haber menos de cinco, o ninguna y entonces el bloque no se pinta. Empata por el total
 histórico y luego por la más reciente; el bloque dice «Por lecturas de los últimos 7 días». Una lectura cuenta tras 5 s en la nota, una vez por sesión, una vez por IP y
 nota cada 6 h y hasta 120 por IP y hora. La consulta es `leerMasLeidas` en `src/lib/content.ts` (con pruebas contra una base real en memoria) y se guarda 5 minutos.
+Las notas que la redacción pide sacar por ahora de la lista van en `FUERA_DE_MAS_LEIDAS` (mismo archivo).
 
 ### Color del panel y editor flotante de la vista previa
 

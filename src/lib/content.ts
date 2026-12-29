@@ -698,6 +698,12 @@ export async function getPosicionesPortada(): Promise<Map<string, PosicionPortad
 export const DIAS_MAS_LEIDAS = 7;
 
 /**
+ * Notas que la redacción pidió sacar por ahora de «Más leídas» (por slug). Siguen publicadas y sumando lecturas; solo no salen en la
+ * lista, y su puesto lo toma la siguiente. Para devolver una, se borra de aquí.
+ */
+export const FUERA_DE_MAS_LEIDAS: string[] = ["la-gratitud-de-lo-construido"];
+
+/**
  * Más leídas (H-04), de verdad: las notas con más lecturas REALES en los últimos 7 días, de cualquier fecha de publicación (una
  * nota vieja que la gente vuelve a leer cuenta). Las lecturas salen del contador diario que alimenta el beacon del cliente
  * (`article_views_daily`, días en hora de Colombia). Solo entran notas con al menos una lectura: no se rellena con notas que
@@ -724,7 +730,7 @@ export async function leerMasLeidas(limit: number = 5): Promise<ArticleListItem[
       .innerJoin(semana, eq(semana.articleId, articles.id))
       .leftJoin(categories, eq(articles.categoryId, categories.id))
       .leftJoin(authors, eq(articles.authorId, authors.id))
-      .where(and(publishedCondition, gt(semana.lecturas, 0)))
+      .where(and(publishedCondition, gt(semana.lecturas, 0), notInArray(articles.slug, FUERA_DE_MAS_LEIDAS)))
       .orderBy(desc(semana.lecturas), desc(articles.views), desc(articles.publishedAt))
       .limit(limit);
   } catch {
@@ -734,13 +740,13 @@ export async function leerMasLeidas(limit: number = 5): Promise<ArticleListItem[
       .from(articles)
       .leftJoin(categories, eq(articles.categoryId, categories.id))
       .leftJoin(authors, eq(articles.authorId, authors.id))
-      .where(and(publishedCondition, gt(articles.views, 0), gte(articles.publishedAt, sql`now() - interval '30 days'`)))
+      .where(and(publishedCondition, gt(articles.views, 0), gte(articles.publishedAt, sql`now() - interval '30 days'`), notInArray(articles.slug, FUERA_DE_MAS_LEIDAS)))
       .orderBy(desc(articles.views), desc(articles.publishedAt))
       .limit(limit);
   }
 }
 
-export const getMostReadArticles = cachear("mas-leidas-v2", leerMasLeidas, { tags: [TAG_CONTENIDO], segundos: 300 });
+export const getMostReadArticles = cachear("mas-leidas-v3", leerMasLeidas, { tags: [TAG_CONTENIDO], segundos: 300 });
 
 
 /** Dirección (slug) de la nota publicada cuya dirección original del sitio anterior es `ruta` (`/seccion/titulo`); null si no hay. */

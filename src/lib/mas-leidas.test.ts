@@ -59,6 +59,16 @@ test("el límite se respeta y empata por el total histórico", async () => {
   assert.equal((await content.leerMasLeidas(1)).length, 1);
 });
 
+test("una nota que la redacción sacó no figura, aunque sea la más leída, y su puesto lo toma la siguiente", async () => {
+  const [fuera] = content.FUERA_DE_MAS_LEIDAS;
+  if (!fuera) return;
+  await bd.db.insert(articles).values(nota(fuera));
+  await lecturas(fuera, 0, 5000);
+  const lista = await content.leerMasLeidas(3);
+  assert.equal(lista.length, 3);
+  assert.ok(!lista.some((a) => a.slug === fuera));
+});
+
 test("sin ninguna lectura la lista queda vacía (el bloque no se pinta)", async () => {
   await bd.db.execute(sql`delete from article_views_daily`);
   assert.deepEqual(await content.leerMasLeidas(5), []);
