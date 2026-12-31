@@ -28,6 +28,14 @@ const P = "cglogo";
 const ref = (nombre: string) => `${TRAZOS}#${P}-${nombre}`;
 const pintura = (nombre: string) => `url(#${P}-${nombre})`;
 
+/**
+ * En el logo horizontal la C (con su play) va un 18,3 % más grande que en el archivo original: baja hasta la base de «GANADERO MEDIA» (y = 298). Crece desde su
+ * esquina superior derecha, así no se acerca a la «O». Pedido de Edgar (31-dic-2026). Para volver al original: C_ALTA = undefined y
+ * CAJA = "80 52 906 252".
+ */
+const C_ALTA: string | undefined = "translate(270.3 59.44) scale(1.183) translate(-270.3 -59.44)";
+const CAJA = "46 52 940 252";
+
 /* Versión dorada (modo oscuro): todo el logo en lámina dorada con brillo que recorre las letras. El manual de colores queda para el modo claro. */
 
 /**
@@ -67,8 +75,8 @@ export function LogoSprite() {
         </linearGradient>
         {/* Recorte del brillo que recorre las letras doradas. */}
         <clipPath id={`${P}-forma`}>
-          <use href={ref("c")} />
-          <use href={ref("play-forma")} />
+          <use href={ref("c")} transform={C_ALTA} />
+          <use href={ref("play-forma")} transform={C_ALTA} />
           <use href={ref("ontexto-oro")} />
           <use href={ref("ganadero")} />
         </clipPath>
@@ -97,9 +105,9 @@ function LogoColores({ titulo = "CONtexto Ganadero Media", className, variante =
       </svg>
     );
   return (
-    <svg viewBox="80 52 906 252" role="img" aria-label={titulo} className={className} data-el={pieza}>
+    <svg viewBox={CAJA} role="img" aria-label={titulo} className={className} data-el={pieza}>
       <title>{titulo}</title>
-      <Emblema />
+      <g transform={C_ALTA}><Emblema /></g>
       <use href={ref("ontexto-a")} fill={TEXTO} />
       <use href={ref("x-turquesa")} fill={TURQUESA} />
       <use href={ref("x-blanca")} fill={TEXTO} />
@@ -112,9 +120,9 @@ function LogoColores({ titulo = "CONtexto Ganadero Media", className, variante =
 function LogoOro({ titulo, className, pieza }: Required<Pick<Props, "titulo">> & Pick<Props, "className" | "pieza">) {
   const fill = pintura("dorado");
   return (
-    <svg viewBox="80 52 906 252" role="img" aria-label={titulo} className={className} data-el={pieza}>
+    <svg viewBox={CAJA} role="img" aria-label={titulo} className={className} data-el={pieza}>
       <title>{titulo}</title>
-      <g>
+      <g transform={C_ALTA}>
         <use href={ref("c")} fill={fill} />
         <use href={ref("bisel")} fill="none" stroke="#f7eea1" strokeOpacity="0.6" strokeWidth="6.865" />
         <use href={ref("play-forma")} fill={fill} />
