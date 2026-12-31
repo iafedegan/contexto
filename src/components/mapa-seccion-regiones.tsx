@@ -86,7 +86,7 @@ export function MapaSeccionRegiones({ locale, actual: regionParam, departamento 
             const on = actual === r.slug;
             return (
               <g transform="translate(-52 0)">
-              <a href={hrefDe(r.slug)} aria-label="Providencia San Andrés: noticias de la región Insular" aria-current={on ? "true" : undefined} className="group/r outline-none">
+              <a href={hrefDe(r.slug)} aria-current={on ? "true" : undefined} className="group/r outline-none">
                 <rect x="4" y="6" width="104" height="78" rx="8" fill="none" stroke={r.color} strokeWidth="1" strokeDasharray="3 3" className={`transition-opacity ${actual && !on ? "opacity-30" : "opacity-70"} group-hover/r:opacity-100`} />
                 <g fill={r.color} stroke="var(--surface)" strokeWidth="1" className={`cursor-pointer transition-all duration-300 group-hover/r:opacity-100 ${actual ? (on ? "opacity-100" : "opacity-30") : "opacity-80"}`}>
                   <title>San Andrés y Providencia · Insular</title>
