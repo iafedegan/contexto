@@ -2,7 +2,7 @@ import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import type { NavbarId } from "@/lib/template-parts";
 import { ReadingProgress } from "@/components/reading-progress";
 import { LogoMark } from "@/components/logo-mark";
-import { LogoContexto } from "@/components/logo-contexto";
+import { EsloganLogo, LogoContexto } from "@/components/logo-contexto";
 import type { Theme } from "@/lib/theme";
 import { DEFAULT_IDENTITY, type SiteIdentity } from "@/lib/site-identity";
 import { DEFAULT_LOCALE, INTL_LOCALE, localePath, t, type Locale } from "@/lib/i18n";
@@ -190,8 +190,9 @@ function MastheadHeader({ nav, extra, locale, identity }: { nav: NavItem[]; extr
         <div className="flex items-center justify-center gap-6">
           <span data-titulo-linea className="hidden h-px flex-1 bg-gradient-to-r from-transparent to-[var(--border-strong)] md:block" />
           {/* El logo oficial recreado en SVG (components/logo-contexto.tsx; colores con --logo-*): la C con el play, CONTEXTO, GANADERO MEDIA y «— 14 AÑOS —». */}
-          <Link href={localePath(locale, "/")} className="flex items-center justify-center">
+          <Link href={localePath(locale, "/")} className="flex flex-col items-center justify-center">
             <LogoContexto id="web" pieza="h-logo" titulo={identity.name} className="block h-[clamp(3rem,6.4cqi,4.6rem)] w-auto" />
+            <EsloganLogo className="mt-1.5 text-[0.95rem]" />
           </Link>
           <span data-titulo-linea className="hidden h-px flex-1 bg-gradient-to-l from-transparent to-[var(--border-strong)] md:block" />
         </div>

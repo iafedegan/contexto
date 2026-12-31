@@ -139,3 +139,15 @@ export function LogoContexto({ titulo = "CONtexto Ganadero Media", className, va
     </>
   );
 }
+
+/** El eslogan que acompaña al logo en la cabecera. Para cambiarlo, basta con editar este texto. */
+export const ESLOGAN = "El canal del ganadero para el ganadero";
+
+/** El eslogan, debajo del logo. Va como texto (no como trazo) para no alterar el logo del manual y para que lo lean buscadores y lectores de pantalla. */
+export function EsloganLogo({ className = "" }: { className?: string }) {
+  return (
+    <span data-titulo-texto data-eslogan className={`lx-ui block whitespace-nowrap font-semibold leading-tight tracking-[0.01em] text-[var(--fg)] ${className}`}>
+      {ESLOGAN}
+    </span>
+  );
+}

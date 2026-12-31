@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import { EllipsisVertical, Menu as IconoMenu, Moon, Search, UserCircle } from "lucide-react";
 import { LogoMark } from "@/components/logo-mark";
-import { LogoContexto } from "@/components/logo-contexto";
+import { EsloganLogo, LogoContexto } from "@/components/logo-contexto";
 import { RadioPlayer } from "@/components/radio-player";
 import { alAbrir } from "@/components/diferido";
 import { localePath, t, type Locale } from "@/lib/i18n";
@@ -112,6 +112,7 @@ export function MobileNav({
         <span className="flex min-w-0 flex-col items-center">
           {/* El logo oficial en SVG (con «— 14 AÑOS —»), a un alto que cabe en un teléfono de 360 px. */}
           <LogoContexto id="movil" titulo={name} className="block h-[min(3.4rem,15vw)] w-auto" />
+          <EsloganLogo className="mt-1 text-[min(0.7rem,3.08vw)]" />
           {tagline && <span data-titulo-texto data-el="h-lema" className="lx-ui mt-1 block truncate text-[0.62rem] font-semibold uppercase leading-none tracking-[0.14em] text-[var(--fg-muted)]">{tagline}</span>}
           {fecha && <span data-titulo-texto data-el="h-fecha" className="lx-ui mt-1 block truncate text-[0.6rem] font-medium uppercase leading-none tracking-[0.14em] text-[var(--fg-muted)]">{fecha}</span>}
         </span>
