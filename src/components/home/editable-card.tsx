@@ -1,7 +1,7 @@
 "use client";
 
 import { GripVertical } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cx } from "@/lib/cx";
 import { useCardSlug } from "@/components/home/card-styles";
 
 /** Presente solo dentro de /panel/portada: deja seleccionar (para abrir el
@@ -50,7 +50,7 @@ export function EditableCard({
       data-region={region}
       data-card-index={index}
       data-bslug={slug}
-      className={cn(
+      className={cx(
         "group/editable relative h-full cursor-pointer outline-2 outline-offset-2 transition",
         isSelected
           ? "outline outline-[var(--brand)]"

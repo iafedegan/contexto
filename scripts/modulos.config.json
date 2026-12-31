@@ -57,7 +57,7 @@
         "^lib/(actividad-notas|actividad-reglas|article-ops|article-stats|content|ruta-nota|seo|seo-audit|sanitize|scheduled|redirects|rss|search|estados|embeds|embeddings|vectorizar|preview-token|preview-draft|ubicacion-nota|columna-destacada|publirreportaje|slug-libre|versiones-notas|control-cambios|recorrido-nota)\\.ts$",
         "^components/(article-card|article-body|documento-visor|piezas-nota|lector-revista|cover-art|json-ld|share-buttons|reading-progress|reader-mode|listen-article|live-badge|view-counter|programadas-tick)\\.tsx$",
         "^app/api/programadas/",
-        "^components/home/(home-card|bento-tile|broadsheet-card)\\.tsx$"
+        "^components/home/(home-card|bento-tile|bento-diferido|broadsheet-card)\\.tsx$"
       ],
       "puedeUsar": [
         "infra",
@@ -87,7 +87,7 @@
       "rutas": [
         "^lib/(site-[a-z-]+|theme|zones|ads|ads-positions|ads-validate|ads-frame|popup|canvas-hints|portada-[a-z-]+|preview-chrome|block-tools)\\.tsx?$",
         "^components/home/(?!templates)",
-        "^components/(site-header|site-footer|site-shell|site-popup|site-popup-diferido|sticky-rail|en-portada|cintillo-mercado|cintillo-mercado-cliente|cintillo-tira|ultima-hora-cliente|more-menu|nav-menu-item|mobile-nav|theme-toggle|locale-switch|ads-banner|ads-banner-cliente|gam-slot|feature-strip|mobile-tab-bar|instalar-app|lupa-buscar|search-box)\\.tsx$"
+        "^components/(site-header|site-footer|site-shell|site-popup|site-popup-diferido|sticky-rail|en-portada|cintillo-mercado|cintillo-mercado-cliente|cintillo-tira|ultima-hora-cliente|more-menu|nav-menu-item|mobile-nav|menu-secciones|guia-instalar|theme-toggle|locale-switch|ads-banner|ads-banner-cliente|gam-slot|feature-strip|mobile-tab-bar|instalar-app|lupa-buscar|search-box)\\.tsx$"
       ],
       "puedeUsar": [
         "infra",

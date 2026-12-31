@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Alinear, ContenidoPagina, Elemento, Fila } from "@/lib/paginas-bloques";
 import { esBloque, videoIncrustado } from "@/lib/paginas-bloques";
 import { BloqueVista } from "@/components/pagina-bloques-vista";
-import { Carrusel } from "@/components/pagina-interactivos";
+import { Carrusel } from "@/components/pagina-carrusel";
 import { ImagenSitio } from "@/components/ui/imagen-sitio";
 
 export type NotaMini = { slug: string; href: string; title: string; excerpt: string | null; coverImageUrl: string | null };

@@ -78,3 +78,32 @@ export function diferido<P extends object>(cargar: () => Promise<ComponentType<P
     ) : null;
   };
 }
+
+/**
+ * Una pieza que se abre con un toque (el menú de secciones, la guía para instalar) y solo se pinta con `abierto`. Su código se pide tras la carga,
+ * para que ya esté cuando la persona la abra; si la abre antes, se pide enseguida. Si la red falla no rompe la página: se vuelve a pedir la próxima vez.
+ */
+export function alAbrir<P extends object>(cargar: () => Promise<ComponentType<P>>): ComponentType<P & { abierto: boolean }> {
+  return function AlAbrir({ abierto, ...props }: P & { abierto: boolean }) {
+    const [pieza, setPieza] = useState<{ Pieza: ComponentType<P> } | null>(null);
+    const falta = pieza === null;
+    useEffect(() => {
+      if (!falta) return;
+      let vivo = true;
+      const pedir = () => {
+        cargar().then(
+          (Pieza) => vivo && setPieza({ Pieza }),
+          () => undefined,
+        );
+      };
+      let cancelar: (() => void) | undefined;
+      if (abierto) pedir();
+      else cancelar = trasLaCarga(pedir);
+      return () => {
+        vivo = false;
+        cancelar?.();
+      };
+    }, [abierto, falta]);
+    return abierto && pieza ? <pieza.Pieza {...(props as unknown as P & React.JSX.IntrinsicAttributes)} /> : null;
+  };
+}

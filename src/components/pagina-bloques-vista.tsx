@@ -11,7 +11,8 @@ import {
 } from "lucide-react";
 import { FacebookIcon, InstagramIcon, LinkedinIcon, WhatsappIcon, XIcon, YoutubeIcon } from "@/components/social-icons";
 import { NewsletterForm } from "@/components/newsletter-form";
-import { Carrusel, Cifra, Comparacion, CuentaRegresiva, Galeria, Pestanas } from "@/components/pagina-interactivos";
+import { Carrusel } from "@/components/pagina-carrusel";
+import { Cifra, Comparacion, CuentaRegresiva, Galeria, Pestanas } from "@/components/pagina-interactivos-diferidos";
 import { celdasTabla, num, type ElementoBloque, type Valores } from "@/lib/paginas-bloques";
 import { ImagenSitio } from "@/components/ui/imagen-sitio";
 

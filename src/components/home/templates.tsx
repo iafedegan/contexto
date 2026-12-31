@@ -1,9 +1,10 @@
-"use client";
-
 import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
-import dynamic from "next/dynamic";
 import { BarChart3, BookOpen, CloudSun, ShieldCheck, Wallet } from "lucide-react";
 import { HomeCard } from "@/components/home/home-card";
+import { BroadsheetCard } from "@/components/home/broadsheet-card";
+import { TileCard } from "@/components/home/tile-card";
+import { BentoTile } from "@/components/home/bento-diferido";
+import { HeroCarousel } from "@/components/home/plantillas-diferidas";
 import { ArticleCard } from "@/components/article-card";
 import { BreveCarousel } from "@/components/home/breve-carousel";
 import { EditableCard, type BuilderProps } from "@/components/home/editable-card";
@@ -20,21 +21,11 @@ import { hrefNota } from "@/lib/ruta-nota";
 import { ImagenSitio } from "@/components/ui/imagen-sitio";
 
 /**
- * Estos cuatro usan Framer Motion (~160 KB) para sus animaciones. Solo UNA
- * plantilla está activa a la vez, pero al importarse arriba de forma
- * estática los seis componentes de este archivo terminaban en el mismo
- * paquete — Framer Motion se descargaba y ejecutaba en TODAS las portadas,
- * aunque la plantilla activa (p. ej. Clásico o Gremial) no la necesite.
- * `next/dynamic` los separa en su propio fragmento, cargado solo cuando la
- * plantilla que realmente los usa se renderiza.
+ * Las plantillas son componentes de SERVIDOR: este archivo no lleva "use client". Solo pintan notas, y con esa marca el celular bajaba el código
+ * de las seis plantillas, de las tarjetas, de los textos y de tailwind-merge (~25 KB comprimidos) antes de terminar de mostrar la foto principal
+ * (el LCP). Lo que sí necesita el navegador (carruseles, el video en vivo, el boletín) es un componente de cliente aparte, y lo que usa una
+ * sola plantilla se carga solo con ella (plantillas-diferidas.tsx). No agregues aquí estados ni eventos: van en su propio componente de cliente.
  */
-const HeroCarousel = dynamic(() => import("@/components/home/hero-carousel").then((m) => m.HeroCarousel));
-// Tarjeta de mosaico, cargada solo cuando la plantilla la usa.
-const TileCard = dynamic(() => import("@/components/home/tile-card").then((m) => m.TileCard));
-// Tarjeta de periódico, cargada solo cuando la plantilla la usa.
-const BroadsheetCard = dynamic(() => import("@/components/home/broadsheet-card").then((m) => m.BroadsheetCard));
-// Mosaico asimétrico, cargado solo cuando la plantilla lo usa.
-const BentoTile = dynamic(() => import("@/components/home/bento-tile").then((m) => m.BentoTile));
 
 // Notas repartidas por zona de la portada: principal, segunda, columna y río.
 type Slots = {
@@ -81,7 +72,7 @@ type TemplateProps = Slots &
     /**
      * Indicadores ya formateados para la cabecera de Gremial (el resto de
      * plantillas lo ignora). Van pre-formateados desde el servidor: este
-     * archivo es "use client" y `@/lib/market-data` es `server-only`, así
+     * componente es de presentación y `@/lib/market-data` es `server-only`, así
      * que no puede importar su formateador ni su tipo.
      */
     market?: { key: "trm" | "cattle"; label: string; value: string }[];
@@ -205,16 +196,20 @@ export function RevistaTemplate({
       {rail.length > 0 && (
         <section className="mt-12 border-t-2 border-[var(--rule-strong)] pt-6">
           <h2 className="kicker mb-4">{t(locale, "home.brief")}</h2>
-          <BreveCarousel locale={locale}
-            items={rail}
-            columns={layout.breveColumns}
-            interactive={interactive}
-            indexOffset={2}
-            builderSelected={builderSelected}
-            builderOverIndex={builderOverIndex}
-            builderDragProps={builderDragProps}
-            builderHasStyle={builderHasStyle}
-          />
+          <BreveCarousel columns={layout.breveColumns}>
+            {rail.map((a, i) => (
+              <EditableCard
+                key={a.slug}
+                index={2 + i}
+                builderSelected={builderSelected}
+                builderOverIndex={builderOverIndex}
+                builderDragProps={builderDragProps}
+                hasStyle={builderHasStyle?.(2 + i)}
+              >
+                <HomeCard a={a} locale={locale} variant="feature" hover="zoom" interactive={interactive} />
+              </EditableCard>
+            ))}
+          </BreveCarousel>
         </section>
       )}
 

@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
-import { ChevronDown, ChevronRight, EllipsisVertical, Menu, Moon, Search, UserCircle, X } from "lucide-react";
+import { EllipsisVertical, Menu as IconoMenu, Moon, Search, UserCircle } from "lucide-react";
 import { LogoMark } from "@/components/logo-mark";
 import { LogoContexto } from "@/components/logo-contexto";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { RadioPlayer } from "@/components/radio-player";
-import { InstalarApp } from "@/components/instalar-app";
+import { alAbrir } from "@/components/diferido";
 import { localePath, t, type Locale } from "@/lib/i18n";
 import { EVENTO_ABRIR_MENU } from "@/lib/pestanas";
+import type { ItemSeccion as Item } from "@/components/menu-secciones";
 
 /**
  * Navbar de móvil y tablet (debajo de 1024 px): barra compacta arriba y menú a
@@ -28,13 +28,13 @@ import { EVENTO_ABRIR_MENU } from "@/lib/pestanas";
  */
 export type MobileLook = "masthead" | "couture" | "bold" | "glass" | "crest";
 
-// Elemento del menú: dirección y etiqueta.
-type Item = { href: string; label: string; children?: Item[] };
+// El menú de pantalla completa solo hace falta al abrirlo: su código se pide tras la carga y no compite con la foto principal (el LCP).
+const Menu = alAbrir(() => import("@/components/menu-secciones").then((m) => m.MenuSecciones));
 
 // Textos del menú en cada idioma.
 const LABELS = {
-  es: { open: "Abrir menú", close: "Cerrar menú" },
-  en: { open: "Open menu", close: "Close menu" },
+  es: { open: "Abrir menú" },
+  en: { open: "Open menu" },
 } as const;
 
 // Menú lateral del celular con las secciones y las herramientas.
@@ -60,10 +60,8 @@ export function MobileNav({
   fecha?: string;
 }) {
   const [open, setOpen] = useState(false);
-  // Sección cuyas subsecciones están desplegadas (ninguna al abrir el menú).
-  const [desplegada, setDesplegada] = useState<string | null>(null);
+  const cerrar = useCallback(() => setOpen(false), []);
   const [more, setMore] = useState(false);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const label = LABELS[locale === "en" ? "en" : "es"];
   const all = [...nav, ...extra];
   const es = locale !== "en";
@@ -82,29 +80,12 @@ export function MobileNav({
     return () => window.removeEventListener(EVENTO_ABRIR_MENU, abrir);
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    // El aviso de ubicación (z-90, fuera de la cabecera) quedaba por encima del menú: se oculta mientras está abierto.
-    document.documentElement.setAttribute("data-cg-overlay", "1");
-    closeRef.current?.focus();
-    // Cierra el menú con la tecla Escape.
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      document.documentElement.removeAttribute("data-cg-overlay");
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
   const btn =
     "grid size-11 shrink-0 place-items-center rounded-full text-[var(--fg)] transition active:scale-95 hover:text-[var(--accent)]";
 
   const menuButton = (
     <button type="button" onClick={() => setOpen(true)} aria-label={label.open} aria-expanded={open} aria-controls="mobile-menu" className={`${btn} max-md:hidden`}>
-      <Menu size={22} />
+      <IconoMenu size={22} />
     </button>
   );
   const searchLink = (
@@ -270,95 +251,7 @@ export function MobileNav({
         )}
       </div>
 
-      {open && (
-        <div
-          id="mobile-menu"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t(locale, "nav.sections")}
-          className="fixed inset-0 z-[100] flex flex-col bg-[var(--bg)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-[var(--fg)]"
-        >
-          <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-            <Link href={localePath(locale, "/")} onClick={() => setOpen(false)} className="lx-display lx-foil min-w-0 truncate text-lg font-semibold">
-              {name}
-            </Link>
-            <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label={label.close} className={btn}>
-              <X size={22} />
-            </button>
-          </div>
-
-          <nav aria-label={t(locale, "nav.sections")} className="flex-1 overflow-y-auto px-4 py-2">
-            <p className="lx-kicker px-1 pb-1 pt-3 text-[var(--accent)]">{t(locale, "nav.sections")}</p>
-            <ul>
-              {all.map((n) => {
-                const hijas = n.children ?? [];
-                const abierta = desplegada === n.href;
-                return (
-                  <li key={n.href} className="border-b border-[var(--border)]">
-                    {/* El nombre lleva a la sección; la flecha despliega sus subsecciones (cerradas al abrir el menú). */}
-                    <div className="flex items-center">
-                      <Link
-                        href={localePath(locale, n.href)}
-                        onClick={() => setOpen(false)}
-                        className="lx-display flex min-h-14 min-w-0 flex-1 items-center px-1 text-[1.35rem] leading-tight active:text-[var(--accent)]"
-                      >
-                        {n.label}
-                      </Link>
-                      {hijas.length > 0 ? (
-                        <button
-                          type="button"
-                          aria-expanded={abierta}
-                          aria-label={`${n.label}: ${t(locale, "nav.subsections")}`}
-                          onClick={() => setDesplegada(abierta ? null : n.href)}
-                          className="grid size-12 shrink-0 place-items-center text-[var(--accent)]"
-                        >
-                          <ChevronDown size={20} className={`transition-transform ${abierta ? "rotate-180" : ""}`} />
-                        </button>
-                      ) : (
-                        <ChevronRight size={18} aria-hidden className="mx-3.5 shrink-0 text-[var(--accent)]" />
-                      )}
-                    </div>
-                    {abierta && hijas.length > 0 && (
-                      <ul className="mb-3 ml-1 flex flex-col border-l border-[var(--border)] pl-3">
-                        <li>
-                          <Link href={localePath(locale, n.href)} onClick={() => setOpen(false)} className="lx-ui flex min-h-11 items-center text-[0.9rem] font-semibold text-[var(--accent)]">
-                            {t(locale, "nav.seeAll")} {n.label}
-                          </Link>
-                        </li>
-                        {hijas.map((h) => (
-                          <li key={h.href}>
-                            <Link href={localePath(locale, h.href)} onClick={() => setOpen(false)} className="lx-ui flex min-h-11 items-center text-[0.95rem] text-[var(--fg-muted)] active:text-[var(--accent)]">
-                              {h.label}
-                            </Link>
-                            {(h.children ?? []).map((g) => (
-                              <Link key={g.href} href={localePath(locale, g.href)} onClick={() => setOpen(false)} className="lx-ui flex min-h-10 items-center pl-4 text-[0.88rem] text-[var(--fg-muted)] active:text-[var(--accent)]">
-                                {g.label}
-                              </Link>
-                            ))}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            <Link
-              href={localePath(locale, "/buscar")}
-              onClick={() => setOpen(false)}
-              className="mt-5 flex min-h-12 items-center gap-3 rounded-full border border-[var(--border-strong)] px-5 text-sm font-semibold text-[var(--accent)]"
-            >
-              <Search size={17} /> {t(locale, "nav.search")}
-            </Link>
-          </nav>
-
-          <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border)] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
-            <ThemeToggle locale={locale} />
-            {radioStreamUrl && <RadioPlayer src={radioStreamUrl} locale={locale} />}
-            <span className="ml-auto"><InstalarApp locale={locale} /></span>
-          </div>
-        </div>
-      )}
+      <Menu abierto={open} name={name} items={all} locale={locale} radioStreamUrl={radioStreamUrl} cerrar={cerrar} />
     </header>
   );
 }

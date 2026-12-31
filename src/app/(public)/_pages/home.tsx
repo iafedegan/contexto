@@ -109,7 +109,7 @@ async function HomePage({ locale, portadaBorrador }: { locale: Locale; portadaBo
   const bandas = await getBandasDeSecciones(6, 4, 2).catch(() => []);
 
   const market = await getMarketTicker().catch(() => []);
-  // Gremial es "use client" y market-data.ts es server-only: se le pasan los
+  // Las plantillas son de presentación y no leen market-data.ts: se les pasan los
   // valores ya formateados en vez del tipo/formateador del módulo.
   const marketFormatted = market
     .filter((m) => m.key === "trm" || m.key === "cattle")

@@ -2,7 +2,7 @@ import { ArticleCard } from "@/components/article-card";
 import { BroadsheetCard } from "@/components/home/broadsheet-card";
 import { HomeCard } from "@/components/home/home-card";
 import { TileCard } from "@/components/home/tile-card";
-import { BentoTile } from "@/components/home/bento-tile";
+import { BentoTile } from "@/components/home/bento-diferido";
 import type { ArticleListItem } from "@/lib/content";
 import { anchaEnCelular } from "@/lib/home-layout";
 import type { Locale } from "@/lib/i18n";
