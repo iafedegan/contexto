@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { AD_ZONE_SPECS, positionOf, suffixOf, type AdPosition } from "@/lib/ads-positions";
 import { SANDBOX_ANUNCIO, documentoPublicitario } from "@/lib/ads-frame";
 import { GAM_POR_POSICION } from "@/lib/gam";
-import { cn } from "@/lib/utils";
+import { cx } from "@/lib/cx";
 import { esObjeto, textoONulo, useRecurso } from "@/lib/recurso-cliente";
 import { GamSlot } from "@/components/gam-slot";
 
@@ -36,10 +36,10 @@ export function AdsBannerCliente({ zone, className, completo = false }: { zone: 
   if (ads.length === 0) {
     // Sin anuncio propio cargado en el panel, la posición usa el espacio de Google Ad Manager del sitio anterior (si está activado).
     const unidad = GAM_POR_POSICION[zone];
-    return process.env.NEXT_PUBLIC_GAM_ENABLED === "1" && unidad ? <GamSlot unidad={unidad} grupo={zone.startsWith("sidebar_") ? "lateral" : undefined} className={cn("mx-auto w-full", className)} completo={completo} /> : null;
+    return process.env.NEXT_PUBLIC_GAM_ENABLED === "1" && unidad ? <GamSlot unidad={unidad} grupo={zone.startsWith("sidebar_") ? "lateral" : undefined} className={cx("mx-auto w-full", className)} completo={completo} /> : null;
   }
   return (
-    <div className={cn("flex flex-col gap-4", className)} style={{ maxWidth: completo ? undefined : spec.width }}>
+    <div className={cx("flex flex-col gap-4", className)} style={{ maxWidth: completo ? undefined : spec.width }}>
       {ads.map((content) => (
         <div key={content.key} className="flex flex-col items-center gap-1">
           <span className="self-start text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--fg-muted)]">Publicidad</span>

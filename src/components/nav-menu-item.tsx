@@ -5,7 +5,7 @@ import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { localePath, t, type Locale } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { cx } from "@/lib/cx";
 
 export type ItemMenu = { href: string; label: string; children?: ItemMenu[] };
 
@@ -20,7 +20,7 @@ export function NavMenuItem({ item, locale, className }: { item: ItemMenu; local
   const ruta = usePathname() ?? "/";
   const esHome = item.href === "/";
   const actual = esHome ? ruta === "/" || ruta === `/${locale}` : ruta === item.href || ruta.startsWith(`${item.href}/`) || hijas.some((h) => ruta === h.href || ruta.startsWith(`${h.href}/`));
-  const claseEnlace = cn(className, actual && "!text-[var(--accent)] font-semibold");
+  const claseEnlace = cx(className, actual && "!text-[var(--accent)] font-semibold");
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -101,7 +101,7 @@ export function NavMenuItem({ item, locale, className }: { item: ItemMenu; local
         onClick={alternar}
         className="ml-0.5 inline-flex size-6 items-center justify-center text-inherit opacity-70 transition hover:text-[var(--accent)] hover:opacity-100 pointer-coarse:size-8"
       >
-        <ChevronDown size={12} aria-hidden className={cn("transition-transform", abierto && "rotate-180")} />
+        <ChevronDown size={12} aria-hidden className={cx("transition-transform", abierto && "rotate-180")} />
       </button>
       {abierto && (
         // `pt-2` hace de puente: el menú queda pegado al título aunque se vea separado.

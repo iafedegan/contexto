@@ -33,9 +33,11 @@ function FotoPrincipal({ src, alt, sizes }: { src: string; alt: string; sizes: s
 /**
  * Foto principal de una nota, entera (`object-contain`) sobre ella misma desenfocada. En pantallas grandes se pide con `CALIDAD_ESCRITORIO`:
  * a 1200-1920 px la de 75 se veía pixelada (sobre todo una infografía con texto). En el celular se queda como estaba (75, `100vw`), que es la
- * foto que el teléfono baja antes de mostrar la nota (el LCP). Las dos capas usan las mismas direcciones: el navegador la baja una sola vez.
+ * foto del teléfono. Las dos capas usan las mismas direcciones: el navegador la baja una sola vez.
+ * `arribaEnMovil`: solo la plantilla «revista» abre con la foto. En las demás, en el celular la foto queda debajo de la primera pantalla (a partir
+ * de ~850 px): bajarla con prioridad máxima le quitaba la red al titular, que es lo que el lector ve primero (el LCP), ~0,3 s en 4G lento.
  */
-export function FotoAutoajuste({ src, alt, sizes }: { src: string; alt: string; sizes: string }) {
+export function FotoAutoajuste({ src, alt, sizes, arribaEnMovil = false }: { src: string; alt: string; sizes: string; arribaEnMovil?: boolean }) {
   const { props: grande } = getImageProps({ src, alt, fill: true, sizes, quality: CALIDAD_ESCRITORIO });
   const { props: chica } = getImageProps({ src, alt, fill: true, sizes: "100vw", quality: 75 });
   if (!grande.srcSet || !chica.srcSet) {
@@ -47,7 +49,7 @@ export function FotoAutoajuste({ src, alt, sizes }: { src: string; alt: string; 
     );
   }
   // Dentro de <picture> React no la precarga solo: cada versión se precarga en su tipo de pantalla.
-  preload(chica.src, { as: "image", imageSrcSet: chica.srcSet, imageSizes: "100vw", media: MOVIL, fetchPriority: "high" });
+  if (arribaEnMovil) preload(chica.src, { as: "image", imageSrcSet: chica.srcSet, imageSizes: "100vw", media: MOVIL, fetchPriority: "high" });
   preload(grande.src, { as: "image", imageSrcSet: grande.srcSet, imageSizes: sizes, media: "(min-width: 768px)", fetchPriority: "high" });
   const capa = (fondo: boolean) => (
     <picture>
@@ -56,8 +58,9 @@ export function FotoAutoajuste({ src, alt, sizes }: { src: string; alt: string; 
         {...grande}
         alt={fondo ? "" : alt}
         aria-hidden={fondo || undefined}
-        loading="eager"
-        fetchPriority="high"
+        // `lazy` no retrasa la de escritorio: esa ya viene precargada arriba. En el celular se baja al acercarse a ella.
+        loading={arribaEnMovil ? "eager" : "lazy"}
+        fetchPriority={arribaEnMovil ? "high" : undefined}
         className={fondo ? "scale-110 object-cover blur-2xl brightness-[0.65]" : "object-contain"}
       />
     </picture>

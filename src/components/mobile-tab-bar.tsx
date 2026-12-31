@@ -6,7 +6,7 @@ import { Home, LayoutGrid, Mail, Search } from "lucide-react";
 import { ToroBot } from "@/components/toro-bot";
 import { localePath, t } from "@/lib/i18n";
 import { EVENTO_ABRIR_MENU, pestanaActiva, type Pestana } from "@/lib/pestanas";
-import { cn } from "@/lib/utils";
+import { cx } from "@/lib/cx";
 
 /**
  * Barra de pestañas del celular (solo debajo de 768 px): Inicio, Secciones, el asistente (el toro, al centro),
@@ -22,7 +22,7 @@ export function MobileTabBar() {
   const activa = pestanaActiva(pathname);
   const base = "relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[0.625rem] font-semibold tracking-wide transition-colors active:opacity-70";
   const clase = (p: Pestana) =>
-    cn(
+    cx(
       base,
       activa === p ? "text-[var(--accent)] before:absolute before:top-0 before:h-0.5 before:w-8 before:rounded-b-full before:bg-[var(--accent)]" : "text-[var(--fg-muted)]",
     );
@@ -31,7 +31,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label={t(locale, "tab.label")}
-      className={cn(
+      className={cx(
         "cg-tabbar fixed inset-x-0 bottom-0 z-[60] border-t border-[var(--border-strong)] bg-[var(--nav-bg)]/95 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-10px_30px_-18px_rgba(0,0,0,0.7)] backdrop-blur-md md:hidden print:hidden",
       )}
     >
@@ -46,7 +46,7 @@ export function MobileTabBar() {
         </button>
         {/* El asistente, al centro y por encima de la barra: el toro de la marca. */}
         <Link href={localePath(locale, "/asistente")} aria-label={etiquetaAsistente} aria-current={activa === "asistente" ? "page" : undefined} className="relative -mt-5 flex flex-col items-center gap-0.5 px-1 pb-[0.6rem] text-[0.625rem] font-semibold tracking-wide active:opacity-70">
-          <span className={cn("toro-float grid size-[3.25rem] place-items-center rounded-full border-2 bg-[var(--bg-2)] shadow-[0_10px_22px_-10px_rgba(0,0,0,0.8)]", activa === "asistente" ? "border-[var(--accent)]" : "border-[var(--border-strong)]")}>
+          <span className={cx("toro-float grid size-[3.25rem] place-items-center rounded-full border-2 bg-[var(--bg-2)] shadow-[0_10px_22px_-10px_rgba(0,0,0,0.8)]", activa === "asistente" ? "border-[var(--accent)]" : "border-[var(--border-strong)]")}>
             <span className="block w-11">
               <ToroBot bubble={false} label={etiquetaAsistente} />
             </span>

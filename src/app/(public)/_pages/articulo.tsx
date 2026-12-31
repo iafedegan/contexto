@@ -227,7 +227,7 @@ export function ArticleDocument({
             <>
               {/* Autoajuste: la foto se ve ENTERA, sin recortes, sea cual sea su tamaño (un banner muy ancho con texto ya no pierde los bordes).
                   El espacio que sobre lo llena la misma foto desenfocada (FotoAutoajuste: la baja una sola vez y más nítida en pantallas grandes). */}
-              <FotoAutoajuste src={a.coverImageUrl} alt={a.coverImageAlt ?? a.title} sizes="(min-width: 1280px) 1200px, 100vw" />
+              <FotoAutoajuste src={a.coverImageUrl} alt={a.coverImageAlt ?? a.title} sizes="(min-width: 1280px) 1200px, 100vw" arribaEnMovil={theme === "revista"} />
             </>
           ) : (
             <CoverArt seed={a.slug} label={a.categoryName ?? a.title} className="text-[7rem]" />

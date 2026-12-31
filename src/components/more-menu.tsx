@@ -5,7 +5,7 @@ import { EnlaceNota as Link } from "@/components/ui/enlace-nota";
 import { ChevronDown, UserRound } from "lucide-react";
 import { MENU_SECUNDARIO } from "@/content/menu-secundario";
 import { localePath, t, type Locale } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { cx } from "@/lib/cx";
 
 /**
  * Menú «Más» (§5 N-04): la barra principal se queda en 6-8 secciones y el resto
@@ -98,7 +98,7 @@ export function MoreMenu({
                   role="menuitem"
                   href={localePath(locale, e.href)}
                   onClick={() => setOpen(false)}
-                  className={cn(
+                  className={cx(
                     "lx-ui block px-4 py-2.5 text-[0.8rem] normal-case tracking-normal text-[var(--fg)] transition hover:bg-[var(--surface-2)] hover:text-[var(--accent)] pointer-coarse:py-3",
                     e.cls,
                   )}
