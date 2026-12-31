@@ -14,7 +14,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ archivo
   const { archivo } = await params;
   const cabeceras = { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=0, s-maxage=900, stale-while-revalidate=3600" };
   if (archivo === "paginas.xml") {
-    const paginas = await paginasDelMapa().catch(() => []);
+    // Si la base falla, error (Google conserva el mapa anterior); un mapa vacío guardado 15 minutos le diría que no hay secciones ni autores.
+    const paginas = await paginasDelMapa();
     return new Response(xmlDeDirecciones(paginas.map((p) => ({ url: p.url, cambio: p.cambio, prioridad: p.prioridad }))), { headers: cabeceras });
   }
   const m = archivo.match(/^notas-(\d{1,3})\.xml$/);

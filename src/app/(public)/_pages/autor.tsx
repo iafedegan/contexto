@@ -43,7 +43,7 @@ async function AuthorPage({ params, locale }: Params & { locale: Locale }) {
           name: data.author.name,
           bio: data.author.bio,
           slug,
-          items: data.items.map((a) => ({ title: a.title, slug: a.slug })),
+          items: data.items.map((a) => ({ title: a.title, slug: a.slug, legacyPath: a.legacyPath, categorySlug: a.categorySlug })),
         })}
       />
       <header className="mb-16 text-center">

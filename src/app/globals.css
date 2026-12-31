@@ -1395,7 +1395,7 @@ a {
   font-family: var(--font-ui);
   font-size: 0.75rem;
   letter-spacing: 0.02em;
-  color: var(--ink-faint);
+  color: var(--ink-soft, var(--fg-muted));
 }
 
 .headline {

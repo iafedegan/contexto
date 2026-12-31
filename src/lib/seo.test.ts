@@ -46,3 +46,16 @@ test("NewsArticle: la firma del medio va como organización y la imagen lleva un
   assert.equal(imgs.length, 2);
   assert.equal(imgs[1].width, 1200);
 });
+
+test("los listados en JSON-LD llevan la dirección definitiva de cada nota, no una que redirige", async () => {
+  const { authorJsonLd, collectionJsonLd } = await import("./seo");
+  const items = [
+    { title: "Migrada", slug: "migrada", legacyPath: "/regiones/migrada", categorySlug: "regiones" },
+    { title: "Columna", slug: "columna", legacyPath: null, categorySlug: "opinion" },
+    { title: "Nueva", slug: "nueva", legacyPath: null, categorySlug: "regiones" },
+  ];
+  const rutas = (urls: string[]) => urls.map((u) => new URL(u).pathname);
+  const esperado = ["/regiones/migrada", "/columna/columna", "/articulo/nueva"];
+  assert.deepEqual(rutas(collectionJsonLd({ name: "x", path: "/x", items }).mainEntity.itemListElement.map((i) => i.url)), esperado);
+  assert.deepEqual(rutas(authorJsonLd({ name: "x", slug: "x", items }).hasPart.map((i) => i.url)), esperado);
+});

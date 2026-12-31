@@ -41,11 +41,11 @@ export function FeatureStrip({ locale = DEFAULT_LOCALE, items }: { locale?: Loca
           </Link>
           <div className="min-w-0">
             <span className="kicker">{label}</span>
-            <h3 className="entry-title mt-1 text-[1.125rem] leading-snug">
+            <h2 className="entry-title mt-1 text-[1.125rem] leading-snug">
               <Link href={hrefNota(locale, a)} className="hover:underline">
                 {a.title}
               </Link>
-            </h3>
+            </h2>
             <p className="meta mt-1.5">
               {a.authorName ? `${t(locale, "card.by")}: ${a.authorName}` : t(locale, "card.newsroom")}
               {a.publishedAt ? ` · ${formatDate(a.publishedAt, INTL_LOCALE[locale])}` : ""}

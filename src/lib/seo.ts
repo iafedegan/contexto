@@ -211,7 +211,8 @@ export function collectionJsonLd(input: {
   name: string;
   description?: string | null;
   path: string;
-  items: Array<{ title: string; slug: string; legacyPath?: string | null }>;
+  /** `legacyPath` y `categorySlug` van siempre: sin ellos la lista apunta a `/articulo/…`, que redirige, y Google lo cuenta como otra dirección. */
+  items: Array<{ title: string; slug: string; legacyPath: string | null | undefined; categorySlug: string | null | undefined }>;
 }) {
   return {
     "@context": "https://schema.org",
@@ -238,7 +239,8 @@ export function authorJsonLd(input: {
   name: string;
   bio?: string | null;
   slug: string;
-  items: Array<{ title: string; slug: string; legacyPath?: string | null }>;
+  /** `legacyPath` y `categorySlug` van siempre: sin ellos la lista apunta a `/articulo/…`, que redirige, y Google lo cuenta como otra dirección. */
+  items: Array<{ title: string; slug: string; legacyPath: string | null | undefined; categorySlug: string | null | undefined }>;
 }) {
   return {
     "@context": "https://schema.org",

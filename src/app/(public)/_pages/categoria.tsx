@@ -257,7 +257,7 @@ async function CategoryPage({ params, searchParams, locale, portadaBorrador }: P
           name: category.name,
           description: category.description,
           path: `/categoria/${slug}`,
-          items: items.map((a) => ({ title: a.title, slug: a.slug })),
+          items: items.map((a) => ({ title: a.title, slug: a.slug, legacyPath: a.legacyPath, categorySlug: a.categorySlug })),
         })}
       />
       <JsonLd

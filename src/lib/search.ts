@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { db, rowsOf } from "@/db";
+import { esDeOpinion } from "@/lib/ruta-nota";
 import { cachear, TTL_LARGO } from "@/lib/data-cache";
 import { embed, toVectorLiteral } from "./embeddings";
 
@@ -28,6 +29,12 @@ export type SearchHit = {
   categorySlug: string | null;
   categoryName: string | null;
   score: number;
+};
+
+// Dirección final de la nota: una columna nueva vive en `/columna/<slug>`; enlazarla por `/articulo/<slug>` obligaba a una redirección.
+const urlDeFila = (r: Record<string, unknown>): string => {
+  const url = String(r.url);
+  return url.startsWith("/articulo/") && esDeOpinion(r.category_slug as string | null) ? url.replace("/articulo/", "/columna/") : url;
 };
 
 let embeddingsMemo: { hay: boolean; hasta: number } | null = null;
@@ -240,7 +247,7 @@ export async function hybridSearch(
     id: String(r.id),
     title: String(r.title),
     summary: String(r.summary ?? ""),
-    url: String(r.url),
+    url: urlDeFila(r),
     publishedAt: r.published_at ? new Date(r.published_at as string).toISOString() : null,
     image: (r.image as string | null) ?? null,
     categorySlug: (r.category_slug as string | null) ?? null,
@@ -346,7 +353,7 @@ async function calcularRelacionadas(
       id: String(r.id),
       title: String(r.title),
       summary: String(r.summary ?? ""),
-      url: String(r.url),
+      url: urlDeFila(r),
       publishedAt: r.published_at ? new Date(r.published_at as string).toISOString() : null,
       image: (r.image as string | null) ?? null,
       categorySlug: (r.category_slug as string | null) ?? null,
@@ -383,7 +390,7 @@ export async function buscarParecidas(query: string, limit = 8): Promise<SearchH
     id: String(r.id),
     title: String(r.title),
     summary: String(r.summary ?? ""),
-    url: String(r.url),
+    url: urlDeFila(r),
     publishedAt: r.published_at ? new Date(r.published_at as string).toISOString() : null,
     image: (r.image as string | null) ?? null,
     categorySlug: (r.category_slug as string | null) ?? null,
@@ -474,7 +481,7 @@ function aResultados(rows: unknown, puntaje: (r: Record<string, unknown>) => num
     id: String(r.id),
     title: String(r.title),
     summary: String(r.summary ?? ""),
-    url: String(r.url),
+    url: urlDeFila(r),
     publishedAt: r.published_at ? new Date(r.published_at as string).toISOString() : null,
     image: (r.image as string | null) ?? null,
     categorySlug: (r.category_slug as string | null) ?? null,

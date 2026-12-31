@@ -25,10 +25,12 @@ export async function cantidadDeMapasDeNotas(): Promise<number> {
 }
 
 /** Tanda `numero` (desde 1) de notas: dirección y última modificación. */
-export async function notasDelMapa(numero: number): Promise<{ slug: string; legacyPath: string | null; updatedAt: Date }[]> {
+export async function notasDelMapa(numero: number): Promise<{ slug: string; legacyPath: string | null; categorySlug: string | null; updatedAt: Date }[]> {
   return db
-    .select({ slug: articles.slug, legacyPath: articles.legacyPath, updatedAt: articles.updatedAt })
+    .select({ slug: articles.slug, legacyPath: articles.legacyPath, categorySlug: categories.slug, updatedAt: articles.updatedAt })
     .from(articles)
+    // Con la sección, `rutaDeNota` da la dirección definitiva de las columnas (`/columna/…`): en el mapa no puede ir una que redirige.
+    .leftJoin(categories, eq(articles.categoryId, categories.id))
     .where(publicadas)
     .orderBy(asc(articles.publishedAt), asc(articles.id))
     .limit(NOTAS_POR_MAPA)

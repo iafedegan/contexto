@@ -373,7 +373,7 @@ export default function LoginPage() {
       </aside>
 
       {/* Columna del formulario. */}
-      <main className="lx-aurora relative flex items-center justify-center p-6">
+      <main id="contenido" className="lx-aurora relative flex items-center justify-center p-6">
         <div className="w-full max-w-sm">
           <Suspense>
             <LoginForm />
