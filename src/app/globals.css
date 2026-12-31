@@ -2897,6 +2897,13 @@ nav.cg-navfed div[role="menu"][class*="overflow-y-auto"] {
 :is(html[data-dark="1"], html:not([data-dark]) :is([data-theme="home"],[data-theme="esmeralda"],[data-theme="revista"],[data-theme="vanguardia"])) .logo-modo-claro { display: none; }
 :is(html[data-dark="1"], html:not([data-dark]) :is([data-theme="home"],[data-theme="esmeralda"],[data-theme="revista"],[data-theme="vanguardia"])) .logo-modo-oscuro { display: block; }
 
+/* Eslogan bajo el logo: letra dorada (la lámina del logo, sin animación). La cabecera es verde oscura salvo en el celular en modo claro, que es
+   verde claro: ahí va un dorado oscuro para que se lea. */
+.logo-eslogan { --lamina: linear-gradient(100deg, #d9a41a, #f7eea1 28%, #d9a41a 50%, #f7eea1 74%, #d9a41a); color: transparent; background: linear-gradient(100deg, #573a04, #644507 50%, #573a04); -webkit-background-clip: text; background-clip: text; }
+@media (min-width: 1024px) { .logo-eslogan { background-image: var(--lamina); } }
+:is(html[data-dark="1"], html:not([data-dark]) :is([data-theme="home"],[data-theme="esmeralda"],[data-theme="revista"],[data-theme="vanguardia"])) .logo-eslogan { background-image: var(--lamina); }
+@media (forced-colors: active) { .logo-eslogan { color: CanvasText; background: none; } }
+
 /* Apertura Esmeralda: velo a la izquierda para el texto sobre la foto (en el celular, desde abajo). */
 .lead-cine-izq { background: linear-gradient(to top, rgba(2, 22, 20, 0.92) 0%, rgba(2, 22, 20, 0.6) 45%, rgba(2, 22, 20, 0) 80%); }
 @media (min-width: 640px) {
