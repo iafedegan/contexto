@@ -146,7 +146,7 @@ export const ESLOGAN = "El canal del ganadero para el ganadero";
 /** El eslogan, debajo del logo. Va como texto (no como trazo) para no alterar el logo del manual y para que lo lean buscadores y lectores de pantalla. */
 export function EsloganLogo({ className = "" }: { className?: string }) {
   return (
-    <span data-titulo-texto data-eslogan className={`lx-ui block whitespace-nowrap font-semibold leading-tight tracking-[0.01em] text-[var(--fg)] ${className}`}>
+    <span data-eslogan className={`logo-eslogan lx-ui block whitespace-nowrap font-semibold leading-tight tracking-[0.01em] ${className}`}>
       {ESLOGAN}
     </span>
   );
