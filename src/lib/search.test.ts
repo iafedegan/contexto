@@ -124,3 +124,30 @@ test("buscar por «recientes»: primero las que traen la palabra en el titular, 
   const r = await search.hybridSearch("leptospirosis", 10, { semantico: false, orden: "recientes" });
   assert.deepEqual(r.map((h) => h.url.split("/").pop()), ["leptospirosis-nueva", "leptospirosis-vieja", "leptospirosis-mencion"]);
 });
+
+test("relacionadas: por el vector guardado de la nota, sin ella misma, sin copias y sin notas que no están publicadas", async () => {
+  const vec = (a: number, b: number) => Array.from({ length: schema.EMBEDDING_DIMENSIONS }, (_, i) => (i === 700 ? a : i === 701 ? b : 0));
+  const base = { excerpt: "x", body: "<p>x</p>", status: "publicado" as const, publishedAt: new Date(Date.now() - 86_400_000) };
+  const [origen] = await bd.db.insert(schema.articles).values([
+    { ...base, slug: "rel-origen", title: "Origen", embedding: vec(1, 0) },
+    { ...base, slug: "rel-copia", title: "Origen ", embedding: vec(1, 0) },
+    { ...base, slug: "rel-lejos", title: "Tercera", embedding: vec(0.5, 0.9) },
+    { ...base, slug: "rel-cerca", title: "Primera", embedding: vec(1, 0.05) },
+    { ...base, slug: "rel-media", title: "Segunda", embedding: vec(1, 0.6) },
+    { ...base, slug: "rel-borrador", title: "Borrador", status: "borrador" as const, embedding: vec(1, 0) },
+    { ...base, slug: "rel-futura", title: "Programada", publishedAt: new Date(Date.now() + 86_400_000), embedding: vec(1, 0) },
+  ]).returning({ id: schema.articles.id });
+  const r = await search.relatedContent("Origen", origen.id, 3);
+  assert.deepEqual(r.map((h) => h.url), ["/articulo/rel-cerca", "/articulo/rel-media", "/articulo/rel-lejos"]);
+  assert.equal(typeof r[0].publishedAt, "string");
+});
+
+test("relacionadas: una nota sin vector usa las palabras del titular", async () => {
+  const base = { excerpt: "x", body: "<p>x</p>", status: "publicado" as const, publishedAt: new Date() };
+  const [origen] = await bd.db.insert(schema.articles).values([
+    { ...base, slug: "sv-origen", title: "Garrapatas resistentes" },
+    { ...base, slug: "sv-otra", title: "Garrapatas en el trópico" },
+  ]).returning({ id: schema.articles.id });
+  const r = await search.relatedContent("Garrapatas resistentes", origen.id, 3);
+  assert.deepEqual(r.map((h) => h.url), ["/articulo/sv-otra"]);
+});

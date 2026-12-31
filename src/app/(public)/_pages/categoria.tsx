@@ -36,6 +36,8 @@ const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "
 
 // Notas por página.
 const PAGE_SIZE = 24;
+// Tope de paginación: el archivo entero (~52.000 notas) cabe en unas 2.200 páginas.
+const PAGINA_MAXIMA = 5000;
 
 /**
  * Las secciones tampoco se prerenderizan: mismo motivo que los artículos, la
@@ -49,7 +51,8 @@ export async function generateStaticParams() {
 // Metadatos de la sección.
 async function generateMetadataImpl({ params, searchParams }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const category = await getCategoryMeta(slug).catch(() => null);
+  // Sin `.catch`: un fallo de la base no es «sección no encontrada» (esa respuesta, con `noindex`, la guardaba la red 15 minutos).
+  const category = await getCategoryMeta(slug);
   if (!category) return { title: "Sección no encontrada", robots: { index: false } };
   // Cada página de la lista se declara a sí misma como canónica (antes la 2, 3… apuntaban a la 1 y Google dejaba de recorrerlas, con lo
   // que las notas viejas se descubrían peor). Con filtros (subsección, fechas, autor…) la canónica sigue siendo la sección sin filtros.
@@ -91,7 +94,9 @@ async function CategoryPage({ params, searchParams, locale, portadaBorrador }: P
   }
   const region = slug === "regiones" ? regionPorSlug(q.region)?.slug : undefined;
   const depto = slug === "regiones" ? departamentoPorSlug(q.depto)?.slug : undefined;
-  const page = Math.max(1, Number(pagina) || 1);
+  const page = Math.max(1, Math.floor(Number(pagina) || 1));
+  // Un número imposible ni siquiera se consulta: saltar millones de filas ocupa la base para nada.
+  if (page > PAGINA_MAXIMA) notFound();
   const sort = q.orden === "leidos" ? "leidos" : "recientes";
 
   // Las páginas armadas con el constructor que cuelgan de esta sección. Su portada («{seccion}/inicio») puede quitar notas de la lista:
@@ -110,8 +115,10 @@ async function CategoryPage({ params, searchParams, locale, portadaBorrador }: P
     departamentoSlug: depto,
     sort,
     excluirSlugs: ocultas.length ? ocultas : undefined,
-  }).catch(() => ({ category: null, subcategories: [], items: [], total: 0, totalAproximado: false }));
+  });
   if (!category) notFound();
+  // Una página más allá de la última no existe: 404 (antes respondía 200 con la lista vacía, lo que Google llama «soft 404»).
+  if (page > 1 && items.length === 0) notFound();
 
   const conAutor = SECCIONES_CON_AUTOR.has(slug);
   // El directorio «Columnistas» filtra sobre las columnas de Opinión: el mismo selector de autor, año y mes, que lleva a esa sección.

@@ -3,6 +3,7 @@ import { LEGACY_SYSTEM_REDIRECTS, resolveLegacyTaxonomy, rutaSinIngles } from "@
 import { dominiosDeBuscador, isBlockedBot, nombreDeBuscador } from "@/lib/bots";
 import { anfitrionIndexable, robotsDeRuta } from "@/lib/indexacion";
 import { promises as dns } from "node:dns";
+import { notaSinSufijo, rutaReparada } from "@/lib/nota-antigua";
 import { siteUrl } from "@/lib/utils";
 import { INACTIVIDAD_SEG, revisarSesion } from "@/lib/sesion-inactividad";
 
@@ -101,6 +102,9 @@ export async function esBuscadorVerificado(ip: string, userAgent: string | null,
 export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const clean = pathname.replace(/\/+$/, "") || "/";
+  // Codificación rota (`caf%E9`): 301 a la misma dirección bien escrita, antes de que Next falle al decodificarla.
+  const reparada = rutaReparada(pathname);
+  if (reparada) return applyHeaders(NextResponse.redirect(new URL(reparada + search, req.url), 301), undefined, req.headers.get("host"));
   // Todas las respuestas llevan las cabeceras de seguridad y, fuera del dominio oficial, la de «no indexar».
   const host = req.headers.get("host");
   // Panel, vistas previas, SuperApp y buscador: «no indexar» en la respuesta (también en sus redirecciones), ver `robotsDeRuta`.
@@ -179,7 +183,7 @@ export async function proxy(req: NextRequest) {
   if (legacyTarget && clean.split("/").filter(Boolean).length !== 2) {
     // `?page=` era la paginación del sitio anterior: en la categoría nueva no es la misma página (y la nueva pagina con otro parámetro), así que
     // no se arrastra; los demás parámetros sí.
-    const destino = new URL(legacyTarget, req.url);
+    const destino = new URL(notaSinSufijo(clean) ?? legacyTarget, req.url);
     req.nextUrl.searchParams.forEach((valor, nombre) => {
       if (nombre !== "page") destino.searchParams.append(nombre, valor);
     });

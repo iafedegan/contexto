@@ -133,7 +133,7 @@ type FooterProps = {
 // Firma de diseño del pie.
 function Signature({ theme, locale = "es" }: { theme: Theme; locale?: Locale }) {
   return (
-    <span className="lx-kicker text-[0.72rem] text-[var(--fg-muted)] opacity-70">
+    <span className="lx-kicker text-[0.72rem] text-[var(--fg-muted)]">
       {t(locale, "footer.template")} «{THEME_LABEL[theme]}»
     </span>
   );

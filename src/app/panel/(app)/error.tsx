@@ -7,7 +7,7 @@ import Link from "next/link";
  * el permiso de esa área (ver src/lib/permisos.ts); en producción Next oculta
  * el mensaje real, así que el texto cubre ese caso y el de un fallo puntual.
  */
-export default function PanelError({ reset }: { error: Error; reset: () => void }) {
+export default function PanelError({ retry }: { error: unknown; retry: () => void }) {
   return (
     <div className="mx-auto max-w-lg py-16 text-center">
       <p className="lx-kicker text-[var(--accent)]">Panel editorial</p>
@@ -19,7 +19,7 @@ export default function PanelError({ reset }: { error: Error; reset: () => void 
       </p>
       <div className="mt-6 flex justify-center gap-3">
         <Link href="/panel" className="lx-btn">Ir al resumen</Link>
-        <button type="button" onClick={reset} className="lx-btn-ghost">Reintentar</button>
+        <button type="button" onClick={retry} className="lx-btn-ghost">Reintentar</button>
       </div>
     </div>
   );

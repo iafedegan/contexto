@@ -277,12 +277,53 @@ export async function relatedContent(seedText: string, excludeArticleId: string,
   return hits.map((h) => ({ ...h, publishedAt: (h.publishedAt as unknown) instanceof Date ? (h.publishedAt as unknown as Date).toISOString() : h.publishedAt }));
 }
 
+// Cuántas vecinas se miran (el índice HNSW devuelve hasta 40 por defecto) y cuánto acerca a una nota ser reciente (en distancia coseno).
+const VECINAS = 40;
+const EMPUJE_RECIENTE = 0.06;
+
+/**
+ * Las notas más parecidas por el vector que la nota YA tiene guardado: con el índice HNSW son ~10-40 ms. La búsqueda de texto con el titular
+ * (que reúne y puntúa hasta 5.000 candidatas) tardaba ~200 ms y sumaba la mayor parte del tiempo de la base cuando los robots recorren el archivo.
+ * `[]` si la nota no tiene vector todavía: quien llama usa entonces el texto.
+ */
+async function vecinasPorVector(articleId: string, limit: number): Promise<SearchHit[]> {
+  const rows = rowsOf(await db.execute(sql`
+    WITH base AS MATERIALIZED (SELECT embedding, title FROM articles WHERE id = ${articleId}::uuid AND embedding IS NOT NULL),
+    cerca AS MATERIALIZED (
+      SELECT a.id, a.embedding <=> (SELECT embedding FROM base) AS dist
+      FROM articles a
+      WHERE (SELECT count(*) FROM base) = 1 AND a.status = 'publicado' AND a.published_at <= now() AND a.embedding IS NOT NULL
+      ORDER BY a.embedding <=> (SELECT embedding FROM base)
+      LIMIT ${VECINAS}
+    )
+    SELECT a.id::text AS id, a.title, a.excerpt AS summary, coalesce(a.legacy_path, '/articulo/' || a.slug) AS url,
+           a.published_at, a.cover_image_url AS image, c.slug AS category_slug, c.name AS category_name, 1 - cerca.dist AS cercania
+    FROM cerca
+    JOIN articles a ON a.id = cerca.id
+    LEFT JOIN categories c ON c.id = a.category_id
+    WHERE a.id <> ${articleId}::uuid AND lower(trim(a.title)) <> (SELECT lower(trim(title)) FROM base)
+    ORDER BY cerca.dist - ${EMPUJE_RECIENTE}::float8 / (1 + greatest(extract(epoch FROM now() - a.published_at), 0) / 31557600.0), a.id
+  `));
+  const vistos = new Set<string>();
+  return aResultados(rows, (r) => Number(r.cercania))
+    .filter((h) => {
+      const clave = h.title.toLowerCase().trim();
+      if (vistos.has(clave)) return false;
+      vistos.add(clave);
+      return true;
+    })
+    .slice(0, limit);
+}
+
 async function calcularRelacionadas(
   seedText: string,
   excludeArticleId: string,
   limit = 5,
   fallbackCategorySlug?: string | null,
 ): Promise<SearchHit[]> {
+  const vecinas = await vecinasPorVector(excludeArticleId, limit);
+  if (vecinas.length >= Math.min(3, limit)) return vecinas;
+  // Sin vector (nota recién creada, o sin proveedor de embeddings): por las palabras del titular, como antes.
   const hits = await hybridSearch(seedText, limit + 3, { semantico: false });
   let out = hits.filter((h) => !(h.kind === "articulo" && h.id === excludeArticleId)).slice(0, limit);
 

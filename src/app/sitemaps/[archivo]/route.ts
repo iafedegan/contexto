@@ -20,5 +20,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ archivo
   const m = archivo.match(/^notas-(\d{1,3})\.xml$/);
   if (!m || Number(m[1]) < 1) notFound();
   const notas = await notasDelMapa(Number(m[1]));
+  // Una tanda que no existe: 404, no un mapa vacío (Search Console lo marca como error del mapa).
+  if (notas.length === 0 && Number(m[1]) > 1) notFound();
   return new Response(xmlDeDirecciones(notas.map((n) => ({ url: siteUrl(rutaDeNota(n)), fecha: n.updatedAt, cambio: "weekly", prioridad: 0.8 }))), { headers: cabeceras });
 }

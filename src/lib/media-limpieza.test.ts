@@ -176,3 +176,29 @@ test("un archivo que no es imagen ni video se reconoce como tal", async () => {
     m.mock.restore();
   }
 });
+
+test("las imágenes de una página del constructor y de una versión guardada de una nota no se borran", async () => {
+  await bd.db.delete(schema.paginas);
+  await bd.db.insert(schema.paginas).values({ slug: "especial", titulo: "Especial", contenido: { bloques: [{ url: publica("de-pagina.webp") }] } as never });
+  const [nota] = await bd.db.insert(schema.articles).values({ slug: "con-version", title: "a", excerpt: "e", body: "<p>x</p>", status: "borrador" }).returning({ id: schema.articles.id });
+  await bd.db.insert(schema.articleVersions).values({ articleId: nota.id, motivo: "envio", title: "a", excerpt: "e", body: `<img src="${publica("de-version.webp")}">` });
+  const s = simularStorage([
+    { name: "de-pagina.webp", created_at: dias(30) },
+    { name: "de-version.webp", created_at: dias(30) },
+    { name: "huerfana.png", created_at: dias(30) },
+  ]);
+  try {
+    await limpieza.limpiarMediaHuerfana();
+    assert.deepEqual(s.borrados, ["huerfana.png"]);
+  } finally {
+    s.restaurar();
+  }
+});
+
+test("las notas se recorren por lotes sin saltarse ninguna", async () => {
+  await bd.db.insert(schema.articles).values(
+    Array.from({ length: 7 }, (_, i) => ({ slug: `lote-${i}`, title: "a", excerpt: "e", body: "<p>x</p>", coverImageUrl: publica(`lote-${i}.png`), status: "borrador" as const })),
+  );
+  const refs = await limpieza.nombresReferenciados(3);
+  for (let i = 0; i < 7; i++) assert.ok(refs.has(`lote-${i}.png`), `falta lote-${i}`);
+});

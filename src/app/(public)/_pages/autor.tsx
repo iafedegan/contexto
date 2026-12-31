@@ -18,7 +18,8 @@ type Params = { params: Promise<{ slug: string }> };
 // Metadatos de la página del autor.
 async function generateMetadataImpl({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const data = await getAuthorWithArticles(slug).catch(() => null);
+  // Sin `.catch`: con la base caída la página falla (500, Next conserva la copia anterior) en vez de guardar un 404 o un `noindex` de una firma que existe.
+  const data = await getAuthorWithArticles(slug);
   if (!data) return { title: "Autor no encontrado", robots: { index: false } };
   return {
     title: data.author.name,
@@ -30,7 +31,7 @@ async function generateMetadataImpl({ params }: Params): Promise<Metadata> {
 // Página de un autor con sus notas; 404 si no existe.
 async function AuthorPage({ params, locale }: Params & { locale: Locale }) {
   const { slug } = await params;
-  const data = await getAuthorWithArticles(slug).catch(() => null);
+  const data = await getAuthorWithArticles(slug);
   if (!data) return resolverRutaAntigua(["autor", slug]); // firma borrada (redirige a la que recibió sus notas) o inexistente (404)
 
   const site = await getSiteTheme();

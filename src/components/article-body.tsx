@@ -1,5 +1,4 @@
-import { DocumentoVisor } from "@/components/documento-visor";
-import { InteractiveChart } from "@/components/interactive-chart";
+import { DocumentoVisor, InteractiveChart } from "@/components/piezas-nota";
 import { decodeSpec } from "@/lib/chart-svg";
 import { quitarPiesDeEjemplo } from "@/lib/embeds";
 import { optimizarFotosDelCuerpo } from "@/lib/imagen-optimizada";

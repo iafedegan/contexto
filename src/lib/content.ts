@@ -201,14 +201,14 @@ export type CategoryFilters = {
 };
 
 /** Solo nombre y descripción de la sección (metadatos): sin listado ni count(*). */
-export const getCategoryMeta = cache(async (slug: string) => {
+export const getCategoryMeta = cache((slug: string) => conReintento(async () => {
   const [cat] = await db
     .select({ name: categories.name, description: categories.description })
     .from(categories)
     .where(eq(categories.slug, slug))
     .limit(1);
   return cat ?? null;
-});
+}));
 
 // Resultado de leer una categoría: su ficha, subcategorías, notas de la página y total.
 type ListadoCategoria = {
@@ -518,7 +518,8 @@ export async function getArticleForPreview(
 }
 
 // Ficha de un autor con sus notas publicadas; null si no existe.
-export async function getAuthorWithArticles(slug: string) {
+// Con `cache`: los metadatos y la página comparten la consulta. Un corte pasajero se reintenta; si persiste, falla (no se responde «no existe»).
+export const getAuthorWithArticles = cache((slug: string) => conReintento(async () => {
   const [a] = await db.select().from(authors).where(eq(authors.slug, slug)).limit(1);
   if (!a) return null;
   const items = await db
@@ -530,7 +531,7 @@ export async function getAuthorWithArticles(slug: string) {
     .orderBy(desc(articles.publishedAt))
     .limit(30);
   return { author: a, items };
-}
+}));
 
 // Todas las categorías, subcategorías incluidas, en su orden.
 export async function getAllCategories() {

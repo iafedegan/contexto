@@ -15,17 +15,39 @@ export const DIAS_DE_GRACIA = 7;
 // Tope de borrados por ejecución: una limpieza descontrolada nunca vacía el bucket de golpe.
 const MAX_BORRADOS = 200;
 
-/** Nombres de archivo del bucket «media» que aparecen en cualquier tabla que pueda guardar una dirección. */
-export async function nombresReferenciados(): Promise<Set<string>> {
-  // `to_jsonb(fila)` evita enumerar columnas (y sigue valiendo si se añaden); el vector de embeddings se descarta por pesado.
+// Todas las tablas donde puede quedar guardada la dirección de un archivo. `media_assets`: lo que está en la biblioteca cuenta como usado SIEMPRE.
+// `paginas` y `article_versions`: las páginas del constructor y las versiones que se pueden restaurar también muestran imágenes.
+const TABLAS = ["articles", "ads_zones", "authors", "agent_drafts", "newsletter_editions", "site_settings", "media_assets", "paginas", "article_versions", "editorial_slots", "editorial_plans"];
+// Notas por consulta: todas de una vez rozaba el límite de 25 s de la conexión y la limpieza fallaba según el día; 4.000 tardan unos 3 s.
+const NOTAS_POR_LOTE = 4000;
+
+/** Nombres de archivo del bucket «media» que aparecen en cualquier tabla que pueda guardar una dirección. Si una consulta falla, falla todo: nunca una lista a medias. */
+export async function nombresReferenciados(lote = NOTAS_POR_LOTE): Promise<Set<string>> {
+  // `to_jsonb(fila)` evita enumerar columnas (y sigue valiendo si se añaden); los vectores de búsqueda se descartan por pesados.
   const patron = "/object/public/media/([A-Za-z0-9._/-]+)";
-  // `media_assets`: lo que está en la biblioteca de imágenes cuenta como usado SIEMPRE, aunque ninguna nota lo cite: la diseñadora lo deja ahí para usarlo después.
-  const tablas = ["articles", "ads_zones", "authors", "agent_drafts", "newsletter_editions", "site_settings", "media_assets"];
-  const consulta = tablas
-    .map((t) => `select regexp_matches((to_jsonb(x) - 'embedding')::text, '${patron}', 'g') as m from ${t} x`)
-    .join(" union all ");
-  const filas = rowsOf<{ name: string }>(await db.execute(sql.raw(`select distinct (m)[1] as name from (${consulta}) s`)));
-  return new Set(filas.map((f) => f.name));
+  const nombres = new Set<string>();
+  for (const t of TABLAS) {
+    if (t === "articles") continue;
+    const filas = rowsOf<{ name: string }>(
+      await db.execute(sql.raw(`select distinct (m)[1] as name from (select regexp_matches(to_jsonb(x)::text, '${patron}', 'g') as m from ${t} x) s`)),
+    );
+    for (const f of filas) nombres.add(f.name);
+  }
+  // Las notas, por lotes en orden de `id`: cada lote sigue donde terminó el anterior.
+  for (let desde = "00000000-0000-0000-0000-000000000000"; ; ) {
+    const [r] = rowsOf<{ ultimo: string | null; nombres: string[] | null }>(
+      await db.execute(sql`
+        with lote as materialized (select * from articles where id > ${desde}::uuid order by id limit ${lote})
+        select (select id::text from lote order by id desc limit 1) as ultimo,
+               (select array_agg(distinct m[1]) from (
+                  select regexp_matches((to_jsonb(l) - 'embedding' - 'search_vec')::text, ${patron}, 'g') as m from lote l
+                ) s) as nombres
+      `),
+    );
+    if (!r?.ultimo) return nombres;
+    for (const n of r.nombres ?? []) nombres.add(n);
+    desde = r.ultimo;
+  }
 }
 
 /** Resultado de una limpieza. */
